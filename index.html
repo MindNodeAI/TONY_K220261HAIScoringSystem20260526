@@ -1,3 +1,5 @@
+<!-- TONY STUDIO 2026 SaaS Full-Stack Grading System -->
+<!-- 2026 TONY STUDIO AI 競賽評分系統 (SaaS 全端雲端最大容量版) -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -7,11 +9,25 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         window.__ytApiReady = false;
-        function onYouTubeIframeAPIReady() {
+        window.__firebaseAuthReady = false;
+        window.onYouTubeIframeAPIReady = function () {
             window.__ytApiReady = true;
-        }
+        };
+        // 防止模組載入期間點擊送出導致預覽視窗觸發原生表單重整跳轉
+        window.__guardFormSubmit = function (e, fnName) {
+            if (e && e.preventDefault) e.preventDefault();
+            if (typeof window[fnName] === 'function') {
+                return window[fnName](e);
+            }
+            var banner = document.getElementById('auth-feedback-banner');
+            if (banner) {
+                banner.className = 'mb-5 p-4 rounded-2xl border text-sm leading-relaxed bg-amber-50 border-amber-300 text-amber-900';
+                banner.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>正在連線至 Firebase 雲端驗證模組，請稍候 1 秒再點擊登入。';
+            }
+            return false;
+        };
     </script>
-    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="https://www.youtube.com/iframe_api" async></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
@@ -61,270 +77,13 @@
 </head>
 <body class="min-h-screen flex flex-col text-gray-800 antialiased">
 
-    <!-- ========================================== -->
-    <!-- 全域客製化訊息與確認視窗 (取代 alert/confirm) -->
-    <!-- ========================================== -->
-    <div id="custom-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[200] flex items-center justify-center backdrop-blur-sm p-4">
-        <div id="custom-modal-box" class="bg-white rounded-2xl shadow-2xl p-6 md:p-8 max-w-md w-full mx-auto max-h-[88vh] flex flex-col border border-gray-100">
-            <h3 id="modal-title" class="text-lg md:text-xl font-bold text-gray-900 mb-3 flex items-center gap-2 shrink-0">
-                <i class="fa-solid fa-circle-exclamation text-primary"></i>
-                <span>系統提示</span>
-            </h3>
-            <div id="modal-message" class="text-gray-600 mb-6 leading-relaxed overflow-y-auto pr-1 text-sm md:text-base"></div>
-            <div id="modal-actions" class="flex justify-end gap-3 shrink-0"></div>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- 首次 Google 登入補齊身分與真實姓名視窗      -->
-    <!-- ========================================== -->
-    <div id="google-onboarding-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[190] flex items-center justify-center backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl p-6 md:p-8 max-w-md w-full mx-auto border border-gray-100">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
-                    <i class="fa-solid fa-user-check"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-gray-900">完善會員基本資料</h3>
-                    <p class="text-xs text-gray-500">首次透過 Google 登入，請確認真實姓名與學員身分</p>
-                </div>
-            </div>
-            <div class="space-y-4 mb-6">
-                <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-1">真實姓名 <span class="text-red-500">*</span></label>
-                    <input type="text" id="google-real-name" placeholder="請輸入您的真實姓名" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none text-sm">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-2">請選擇您的身分 <span class="text-red-500">*</span></label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <label class="cursor-pointer">
-                            <input type="radio" name="google-member-type" value="TONY老師學員" checked class="peer sr-only">
-                            <div class="p-3 rounded-xl border-2 border-gray-200 peer-checked:border-primary peer-checked:bg-emerald-50 text-center transition-all">
-                                <i class="fa-solid fa-graduation-cap text-primary block text-lg mb-1"></i>
-                                <span class="text-xs font-bold text-gray-800">TONY老師學員</span>
-                            </div>
-                        </label>
-                        <label class="cursor-pointer">
-                            <input type="radio" name="google-member-type" value="非學員(一般訪客)" class="peer sr-only">
-                            <div class="p-3 rounded-xl border-2 border-gray-200 peer-checked:border-primary peer-checked:bg-emerald-50 text-center transition-all">
-                                <i class="fa-solid fa-user text-blue-500 block text-lg mb-1"></i>
-                                <span class="text-xs font-bold text-gray-800">非學員(一般訪客)</span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-            </div>
-            <button type="button" onclick="saveGoogleOnboarding()" class="w-full py-3 bg-primary hover:bg-secondary text-white font-bold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-sm">
-                <i class="fa-solid fa-arrow-right-to-bracket"></i> 完成設定並進入系統
-            </button>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- AI 排行榜報表組別篩選視窗 (單階段評選)      -->
-    <!-- ========================================== -->
-    <div id="report-filter-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[150] flex items-center justify-center backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl p-6 md:p-8 max-w-sm w-full mx-auto border border-gray-100">
-            <h3 class="text-xl font-bold text-purple-900 mb-3 flex items-center gap-2">
-                <i class="fa-solid fa-filter"></i>
-                <span>排行榜篩選設定</span>
-            </h3>
-            <p class="text-gray-600 mb-4 text-sm">本競賽採<strong>單階段評選</strong>，請選擇您要進行 AI 總結與排名的參賽組別：</p>
-            <div class="mb-6">
-                <label class="block text-sm font-bold text-gray-700 mb-1.5">參賽組別</label>
-                <select id="filter-group" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none text-sm bg-white">
-                    <option value="全部">全部組別（大專校院組＋高中職組）</option>
-                    <option value="大專校院組">僅看大專校院組</option>
-                    <option value="高中職組">僅看高中職組</option>
-                </select>
-            </div>
-            <div class="flex justify-end gap-3">
-                <button type="button" onclick="closeReportFilterModal()" class="px-5 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">取消</button>
-                <button type="button" onclick="executeGenerateReport()" class="px-5 py-2 text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow transition-colors flex items-center gap-2">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> 開始產生
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- 雲端評分紀錄 新增 / 隨時修改視窗            -->
-    <!-- ========================================== -->
-    <div id="edit-record-modal" class="hidden fixed inset-0 bg-slate-900/65 z-[170] flex items-center justify-center backdrop-blur-sm p-3 sm:p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl mx-auto max-h-[92vh] flex flex-col border border-gray-200 overflow-hidden">
-            <!-- 標題列 -->
-            <div class="px-6 py-4 bg-gradient-to-r from-gray-900 to-emerald-950 text-white flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-pen-to-square text-emerald-400 text-lg"></i>
-                    <div>
-                        <h3 id="edit-modal-title" class="text-base sm:text-lg font-bold">修改雲端評分紀錄</h3>
-                        <p id="edit-modal-subtitle" class="text-xs text-emerald-300">所有變更將即時同步儲存至 Firebase Firestore 與 Cloud Storage</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeEditRecordModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <!-- 表單內容捲動區 -->
-            <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm">
-                <input type="hidden" id="edit-record-id">
-
-                <!-- 1. 參賽基本資料 -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">作品編號 <span class="text-red-500">*</span></label>
-                        <input type="text" id="edit-project-id" placeholder="例如：A001" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">參賽組別 <span class="text-red-500">*</span></label>
-                        <select id="edit-project-group" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none bg-white">
-                            <option value="大專校院組">大專校院組</option>
-                            <option value="高中職組">高中職組</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">學校名稱 <span class="text-red-500">*</span></label>
-                        <input type="text" id="edit-project-school" list="school-list" placeholder="學校名稱" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">作品名稱 / 團隊 <span class="text-red-500">*</span></label>
-                        <input type="text" id="edit-project-name" placeholder="作品或團隊名稱" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none">
-                    </div>
-                </div>
-
-                <!-- 2. 五大指標純整數分項評分 + 即時總分計算 -->
-                <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/80 pb-2.5">
-                        <span class="font-bold text-emerald-950 flex items-center gap-1.5">
-                            <i class="fa-solid fa-sliders text-primary"></i> 五大指標分項評分（純整數，調整後自動重算總分）
-                        </span>
-                        <div class="flex items-center gap-3">
-                            <span class="text-xs text-slate-600">五項小計：<strong id="edit-live-subsum" class="text-slate-900">0</strong> 分</span>
-                            <span class="px-3 py-1 rounded-full bg-emerald-600 text-white font-black text-sm shadow-sm">
-                                最終總分：<span id="edit-live-total">0</span> / 100
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                        <div class="bg-white p-2.5 rounded-xl border border-emerald-200">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">主題 (0-20)</label>
-                            <input type="number" id="edit-score-theme" min="0" max="20" step="1" oninput="recalcEditModalTotal()" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-center font-extrabold text-base text-slate-900 focus:ring-2 focus:ring-primary outline-none">
-                        </div>
-                        <div class="bg-white p-2.5 rounded-xl border border-emerald-200">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">行銷 (0-20)</label>
-                            <input type="number" id="edit-score-marketing" min="0" max="20" step="1" oninput="recalcEditModalTotal()" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-center font-extrabold text-base text-slate-900 focus:ring-2 focus:ring-primary outline-none">
-                        </div>
-                        <div class="bg-white p-2.5 rounded-xl border border-emerald-200">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">創意 (0-15)</label>
-                            <input type="number" id="edit-score-creativity" min="0" max="15" step="1" oninput="recalcEditModalTotal()" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-center font-extrabold text-base text-slate-900 focus:ring-2 focus:ring-primary outline-none">
-                        </div>
-                        <div class="bg-white p-2.5 rounded-xl border border-emerald-200">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">剪輯 (0-20)</label>
-                            <input type="number" id="edit-score-editing" min="0" max="20" step="1" oninput="recalcEditModalTotal()" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-center font-extrabold text-base text-slate-900 focus:ring-2 focus:ring-primary outline-none">
-                        </div>
-                        <div class="bg-white p-2.5 rounded-xl border-2 border-emerald-400 col-span-2 sm:col-span-1">
-                            <label class="block text-xs font-extrabold text-emerald-800 mb-1">AI 創新 (0-25)</label>
-                            <input type="number" id="edit-score-ai" min="0" max="25" step="1" oninput="recalcEditModalTotal()" class="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg text-center font-black text-base text-emerald-700 focus:ring-2 focus:ring-primary outline-none">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 items-center">
-                        <div class="flex items-center gap-2">
-                            <label class="text-xs font-bold text-gray-700 whitespace-nowrap">影片長度 (秒)：</label>
-                            <input type="number" id="edit-video-length" min="1" step="1" oninput="handleEditLengthChange()" placeholder="例如：45" class="w-28 px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-primary">
-                        </div>
-                        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200">
-                            <input type="checkbox" id="edit-apply-penalty" onchange="recalcEditModalTotal()" class="rounded text-amber-600 focus:ring-amber-500">
-                            <span>套用秒數不符規範微扣總分 3 分（非 30-60 秒）</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- 3. 評語回饋修改 -->
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                            <i class="fa-solid fa-comment-dots text-primary"></i> 評語回饋（建議 100–150 字）
-                        </label>
-                        <span id="edit-comment-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 border border-gray-200">0 字</span>
-                    </div>
-                    <textarea id="edit-comment" rows="4" oninput="updateEditCommentCount()" placeholder="請輸入評審評語回饋..." class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none leading-relaxed resize-y"></textarea>
-                </div>
-
-                <!-- 4. 連結備註與雲端檔案 (Firebase Storage) 更新區 -->
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-                    <div class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                        <i class="fa-solid fa-cloud-arrow-up text-blue-600"></i> 補充連結與雲端儲存媒體檔 (Firebase Cloud Storage)
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 mb-1">YouTube 備註網址</label>
-                            <input type="text" id="edit-video-url" placeholder="https://youtu.be/..." class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 mb-1">雲端資料夾備註連結</label>
-                            <input type="text" id="edit-doc-link" placeholder="Google Drive 連結..." class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white outline-none">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-600 mb-1">作品簡介 / AI 使用紀錄文字備註</label>
-                        <textarea id="edit-video-desc" rows="2" placeholder="選填補充說明文字..." class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white outline-none resize-none"></textarea>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200">
-                        <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-[11px] font-bold text-slate-700">補傳 / 替換雲端 MP4 影片檔</span>
-                                <span id="edit-current-video-badge" class="text-[11px] text-gray-400">無雲端影片</span>
-                            </div>
-                            <input type="file" id="edit-new-video-file" accept="video/mp4,video/x-m4v,video/*" class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 bg-white border border-gray-300 rounded-lg p-1">
-                        </div>
-                        <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-[11px] font-bold text-slate-700">補傳 / 替換雲端 15 頁簡報 PDF</span>
-                                <span id="edit-current-doc-badge" class="text-[11px] text-gray-400">無雲端簡報</span>
-                            </div>
-                            <input type="file" id="edit-new-doc-file" accept=".pdf,image/png,image/jpeg,image/webp" class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 bg-white border border-gray-300 rounded-lg p-1">
-                        </div>
-                    </div>
-                    <div id="edit-upload-progress" class="hidden text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2"></div>
-                </div>
-            </div>
-
-            <!-- 底部操作按鈕 -->
-            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-3 shrink-0">
-                <span id="edit-last-modified-info" class="text-xs text-gray-500"></span>
-                <div class="flex items-center gap-2.5">
-                    <button type="button" onclick="closeEditRecordModal()" class="px-4 py-2 text-sm font-bold text-gray-600 bg-white border border-gray-300 hover:bg-gray-100 rounded-xl transition-colors">取消</button>
-                    <button type="button" id="btn-save-edited-record" onclick="saveEditedRecord()" class="px-5 py-2 text-sm font-bold text-white bg-primary hover:bg-secondary rounded-xl shadow-md transition-colors flex items-center gap-2">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> 儲存變更至雲端
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- 系統載入啟動遮罩                            -->
-    <!-- ========================================== -->
-    <div id="auth-boot-loader" class="fixed inset-0 bg-gray-900 z-[180] flex flex-col items-center justify-center text-white">
-        <div class="bg-white p-3 rounded-2xl shadow-xl mb-4">
-            <img src="https://firebasestorage.googleapis.com/v0/b/k16-tony-ai-wisdom-platform.firebasestorage.app/o/assets%2F6av64EOvvqQNAIoXqcPfHC5BBeF3%2F1785039560457_1.png?alt=media&token=19b27497-4101-4436-bc80-b299741b7984"
-                 onerror="this.onerror=null;this.src='https://placehold.co/140x48/10b981/ffffff?text=TONY+STUDIO';"
-                 alt="TONY STUDIO" class="h-12 w-auto object-contain">
-        </div>
-        <div class="flex items-center gap-2.5 text-emerald-400 font-bold text-sm">
-            <i class="fa-solid fa-circle-notch fa-spin text-lg"></i>
-            <span>正在啟動安全驗證閘門...</span>
-        </div>
-    </div>
+    <!-- 保留空節點供狀態切換相容，徹底移除任何全螢幕啟動遮罩 -->
+    <div id="auth-boot-loader" class="hidden" aria-hidden="true"></div>
 
     <!-- ========================================================= -->
-    <!-- 1. 會員登入閘門 (Auth Gate - 未登入時唯一顯示之高質感畫面) -->
+    <!-- 1. 會員登入閘門 (Auth Gate - 開啟網頁 0 秒立即顯示)       -->
     <!-- ========================================================= -->
-    <div id="auth-gate" class="hidden min-h-screen auth-bg flex flex-col justify-between">
+    <div id="auth-gate" class="min-h-screen auth-bg flex flex-col justify-between">
         <!-- 頂部簡潔品牌列 -->
         <header class="bg-gray-900 text-white shadow-md">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
@@ -405,7 +164,7 @@
                     <div id="auth-feedback-banner" class="hidden mb-5 p-4 rounded-2xl border text-sm leading-relaxed"></div>
 
                     <!-- 登入表單 -->
-                    <form id="login-form" onsubmit="handleEmailLogin(event)" class="space-y-4">
+                    <form id="login-form" onsubmit="return window.__guardFormSubmit(event, 'handleEmailLogin')" class="space-y-4">
                         <div>
                             <label class="block text-sm font-bold text-gray-700 mb-1.5">電子信箱 Email</label>
                             <div class="relative">
@@ -456,7 +215,7 @@
                     </form>
 
                     <!-- 註冊表單 -->
-                    <form id="register-form" onsubmit="handleEmailRegister(event)" class="hidden space-y-4">
+                    <form id="register-form" onsubmit="return window.__guardFormSubmit(event, 'handleEmailRegister')" class="hidden space-y-4">
                         <!-- 首次註冊垃圾郵件匣溫馨提醒 -->
                         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-3">
                             <div class="w-7 h-7 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
@@ -538,7 +297,7 @@
                     </form>
 
                     <!-- 忘記密碼表單 -->
-                    <form id="reset-form" onsubmit="handleForgotPassword(event)" class="hidden space-y-4">
+                    <form id="reset-form" onsubmit="return window.__guardFormSubmit(event, 'handleForgotPassword')" class="hidden space-y-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
                                 <i class="fa-solid fa-key text-primary"></i> 重設登入密碼
@@ -813,7 +572,7 @@
                                         <video id="video-preview-player" controls playsinline class="w-full max-h-64 rounded-xl bg-black shadow-inner"></video>
                                     </div>
                                     <p class="text-xs text-emerald-800 font-medium">
-                                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>系統將透過 Gemini 多模態影音引擎逐秒檢視 MP4 影片的<strong>主題敘事、前 3 秒吸睛度、剪輯一致性，以及生成式 AI 生成技巧與作品完成度</strong>（支援最高 200MB）。
+                                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>系統將透過 Gemini 多模態影音引擎逐秒檢視 MP4 影片的<strong>主題敘事、前 3 秒吸睛度、剪輯一致性，以及生成式 AI 生成技巧與作品完成度</strong>（已解放上限：支援最高 2GB 超高畫質影片 AI 直讀、5GB 雲端封存）。
                                     </p>
                                 </div>
 
@@ -841,7 +600,7 @@
                                     </div>
                                     <textarea id="video-desc" rows="3" placeholder="選填補充：可貼上報名表之作品內容簡介(300字內)、目標受眾、核心訊息、行動呼籲(CTA)或3組生成式AI使用紀錄文字..." class="w-full px-4 py-2.5 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all resize-none bg-white text-sm"></textarea>
                                     <p class="text-xs text-purple-700 font-medium">
-                                        <i class="fa-solid fa-circle-info mr-1"></i>評分規範：支援直接讀取 30MB 內之 15 頁簡報 PDF。若未提供簡報與 3 組 AI 紀錄，行銷項最高 16 分、AI 項最高 18 分。
+                                        <i class="fa-solid fa-circle-info mr-1"></i>評分規範：支援直接讀取最高 500MB 之 15 頁高畫質簡報 PDF。若未提供簡報與 3 組 AI 紀錄，行銷項最高 16 分、AI 項最高 18 分。
                                     </p>
                                 </div>
 
@@ -1273,6 +1032,217 @@
         </footer>
     </div>
 
+    <!-- ========================================================= -->
+    <!-- 3. 全站互動彈跳視窗群 (提示 / Google身分補登 / 篩選 / 修改) -->
+    <!-- ========================================================= -->
+
+    <!-- 通用提示與詳情 Modal -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div id="custom-modal-box" class="bg-white rounded-2xl shadow-2xl p-6 md:p-7 max-w-md w-full max-h-[90vh] flex flex-col">
+            <h3 id="modal-title" class="text-lg md:text-xl font-bold text-gray-900 mb-3 flex items-center gap-2 shrink-0">
+                <i class="fa-solid fa-circle-exclamation text-primary"></i> <span>系統提示</span>
+            </h3>
+            <div id="modal-message" class="text-gray-600 mb-6 leading-relaxed overflow-y-auto text-sm pr-1"></div>
+            <div id="modal-actions" class="flex justify-end gap-3 shrink-0 pt-2 border-t border-gray-100"></div>
+        </div>
+    </div>
+
+    <!-- Google 首次登入補齊真實姓名與身分 Modal -->
+    <div id="google-onboarding-modal" class="hidden fixed inset-0 bg-black/60 z-[210] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 md:p-8 max-w-md w-full space-y-5">
+            <div>
+                <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fa-solid fa-user-check text-primary"></i> 完善會員身分資料
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">歡迎首次使用 Google 登入，請確認您的真實姓名與學員身分：</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-2">請選擇您的身分 <span class="text-red-500">*</span></label>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="google-member-type" value="TONY老師學員" checked class="peer sr-only">
+                        <div class="p-3 rounded-xl border-2 border-gray-200 peer-checked:border-primary peer-checked:bg-emerald-50 text-center text-xs font-bold text-gray-800">
+                            TONY老師學員
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="google-member-type" value="非學員(一般訪客)" class="peer sr-only">
+                        <div class="p-3 rounded-xl border-2 border-gray-200 peer-checked:border-primary peer-checked:bg-emerald-50 text-center text-xs font-bold text-gray-800">
+                            非學員(一般訪客)
+                        </div>
+                    </label>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1">真實姓名 <span class="text-red-500">*</span></label>
+                <input type="text" id="google-real-name" placeholder="請輸入您的真實姓名" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-primary outline-none">
+            </div>
+            <button type="button" onclick="saveGoogleOnboarding()" class="w-full py-3 bg-primary hover:bg-secondary text-white font-bold rounded-xl shadow transition-colors text-sm">
+                確認儲存並進入系統
+            </button>
+        </div>
+    </div>
+
+    <!-- AI 排行榜組別篩選 Modal -->
+    <div id="report-filter-modal" class="hidden fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 md:p-8 max-w-sm w-full">
+            <h3 class="text-xl font-bold text-purple-900 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-ranking-star text-purple-600"></i> 產生 AI 名次與統計表
+            </h3>
+            <p class="text-xs text-gray-500 mb-5">本競賽採單階段評選，請選擇欲統計排名的參賽組別：</p>
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-1.5">參賽組別範圍</label>
+                <select id="filter-group" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none text-sm bg-white">
+                    <option value="全部">全部組別合併檢視</option>
+                    <option value="大專校院組">僅統計：大專校院組</option>
+                    <option value="高中職組">僅統計：高中職組</option>
+                </select>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeReportFilterModal()" class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">取消</button>
+                <button type="button" onclick="executeGenerateReport()" class="px-5 py-2 text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow transition-colors inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 開始產生並存雲端
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 雲端評分紀錄 手動新增 / 隨時修改 Modal -->
+    <div id="edit-record-modal" class="hidden fixed inset-0 bg-black/60 z-[205] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 md:p-8 max-w-3xl w-full max-h-[92vh] overflow-y-auto space-y-5">
+            <div class="flex items-start justify-between border-b pb-3 gap-3">
+                <div>
+                    <h3 id="edit-modal-title" class="text-xl font-bold text-gray-900">修改雲端評分紀錄</h3>
+                    <p id="edit-modal-subtitle" class="text-xs text-gray-500 mt-0.5">所有變更皆即時同步至雲端資料庫與 Cloud Storage</p>
+                </div>
+                <button type="button" onclick="closeEditRecordModal()" class="text-gray-400 hover:text-gray-700 text-lg px-2">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="edit-record-id">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">作品編號 *</label>
+                    <input type="text" id="edit-project-id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">參賽組別 *</label>
+                    <select id="edit-project-group" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                        <option value="大專校院組">大專校院組</option>
+                        <option value="高中職組">高中職組</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">學校名稱 *</label>
+                    <input type="text" id="edit-project-school" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">作品 / 團隊名稱 *</label>
+                    <input type="text" id="edit-project-name" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+            </div>
+
+            <!-- 五項純整數分數即時調整 -->
+            <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-950"><i class="fa-solid fa-sliders mr-1"></i>五大分項評分（純整數調整，自動重算總分）</span>
+                    <div class="text-sm font-black text-emerald-700">
+                        五項小計：<span id="edit-live-subsum">80</span> 分 ｜ 最終總分：<span id="edit-live-total" class="text-lg">80</span> 分
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">主題 (0-20)</label>
+                        <input type="number" id="edit-score-theme" min="0" max="20" step="1" oninput="recalcEditModalTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-center font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">行銷 (0-20)</label>
+                        <input type="number" id="edit-score-marketing" min="0" max="20" step="1" oninput="recalcEditModalTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-center font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">創意 (0-15)</label>
+                        <input type="number" id="edit-score-creativity" min="0" max="15" step="1" oninput="recalcEditModalTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-center font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">剪輯 (0-20)</label>
+                        <input type="number" id="edit-score-editing" min="0" max="20" step="1" oninput="recalcEditModalTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-center font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-emerald-800 mb-1">AI (0-25)</label>
+                        <input type="number" id="edit-score-ai" min="0" max="25" step="1" oninput="recalcEditModalTotal()" class="w-full px-3 py-2 border border-emerald-400 bg-white rounded-lg text-center font-extrabold text-emerald-800">
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-4 pt-1 text-xs">
+                    <div class="flex items-center gap-2">
+                        <label class="font-bold text-gray-700">影片秒數：</label>
+                        <input type="number" id="edit-video-length" oninput="handleEditLengthChange()" class="w-20 px-2.5 py-1 border border-gray-300 rounded-lg text-center font-bold bg-white">
+                        <span class="text-gray-500">秒</span>
+                    </div>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-amber-800">
+                        <input type="checkbox" id="edit-apply-penalty" onchange="recalcEditModalTotal()" class="rounded text-amber-600">
+                        <span>套用秒數不符規範微扣總分 3 分</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 評語回饋修改 -->
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <label class="text-xs font-bold text-gray-700">評語回饋（規範 100-150 字）</label>
+                    <span id="edit-comment-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0 字</span>
+                </div>
+                <textarea id="edit-comment" rows="4" oninput="updateEditCommentCount()" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm leading-relaxed focus:ring-2 focus:ring-primary outline-none"></textarea>
+            </div>
+
+            <!-- 雲端附件與連結補傳/替換 -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-bold text-gray-700">補傳/替換雲端 MP4 影片</span>
+                            <span id="edit-current-video-badge"></span>
+                        </div>
+                        <input type="file" id="edit-new-video-file" accept="video/mp4,video/*" class="w-full text-xs border border-gray-300 rounded-lg p-1.5 bg-white">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-bold text-gray-700">補傳/替換 15頁簡報 PDF</span>
+                            <span id="edit-current-doc-badge"></span>
+                        </div>
+                        <input type="file" id="edit-new-doc-file" accept=".pdf,image/*" class="w-full text-xs border border-gray-300 rounded-lg p-1.5 bg-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">YouTube 不公開連結備註</label>
+                        <input type="text" id="edit-video-url" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg bg-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">雲端補充資料夾連結</label>
+                        <input type="text" id="edit-doc-link" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg bg-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">作品簡介 / AI 使用紀錄補充說明</label>
+                    <textarea id="edit-video-desc" rows="2" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg bg-white"></textarea>
+                </div>
+                <div id="edit-upload-progress" class="hidden px-3 py-2 rounded-lg bg-blue-100 text-blue-800 font-bold"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t">
+                <span id="edit-last-modified-info" class="text-xs text-gray-400"></span>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closeEditRecordModal()" class="px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">取消</button>
+                    <button type="button" id="btn-save-edited-record" onclick="saveEditedRecord()" class="px-5 py-2.5 text-sm font-bold text-white bg-primary hover:bg-secondary rounded-xl shadow transition-colors inline-flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> 儲存變更至雲端
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 隱藏的 YouTube 長度偵測容器 -->
     <div id="hidden-players" class="hidden"></div>
 
@@ -1282,7 +1252,12 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import {
+            initializeAuth,
             getAuth,
+            browserLocalPersistence,
+            browserSessionPersistence,
+            inMemoryPersistence,
+            browserPopupRedirectResolver,
             createUserWithEmailAndPassword,
             signInWithEmailAndPassword,
             sendEmailVerification,
@@ -1294,7 +1269,7 @@
             updateProfile
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
-            getFirestore,
+            initializeFirestore,
             collection,
             doc,
             getDoc,
@@ -1328,57 +1303,78 @@
         const REPORTS_COLLECTION = 'tony_ai_reports_2026';
 
         const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+        let auth;
+        try {
+            let safePersistence = [inMemoryPersistence];
+            try {
+                const tKey = '__tony_ls_check__';
+                window.localStorage.setItem(tKey, '1');
+                window.localStorage.removeItem(tKey);
+                safePersistence = [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence];
+            } catch (_) {
+                try {
+                    const sKey = '__tony_ss_check__';
+                    window.sessionStorage.setItem(sKey, '1');
+                    window.sessionStorage.removeItem(sKey);
+                    safePersistence = [browserSessionPersistence, inMemoryPersistence];
+                } catch (__) {
+                    safePersistence = [inMemoryPersistence];
+                }
+            }
+            auth = initializeAuth(app, {
+                persistence: safePersistence,
+                popupRedirectResolver: browserPopupRedirectResolver
+            });
+        } catch (e) {
+            auth = getAuth(app);
+        }
+        window.__firebaseAuthReady = true;
+        const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         const storage = getStorage(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'k02-macc-short-video-contest';
+        const appId = firebaseConfig.projectId;
 
+        // --- 全域狀態變數宣告 ---
         let currentUser = null;
         let currentMemberProfile = null;
+        let isRegisteringFlow = false;
+        let authInitialized = false;
         let cloudRecords = [];
-        let cloudReports = [];
         let allMembersList = [];
+        let cloudReports = [];
+        let unsubscribeRecords = null;
+        let unsubscribeMembers = null;
+        let unsubscribeReports = null;
         let currentEvaluationData = null;
         let currentVideoFile = null;
         let currentDocFile = null;
         let currentPreviewObjectUrl = null;
-        let lastAdminReportPeriod = '';
         let currentSelectedRankingReportId = '';
         let currentSelectedAdminReportId = '';
         let isEditingRankingReport = false;
         let isEditingAdminReport = false;
-
-        let isRegisteringFlow = false;
-        let authInitialized = false;
-        let unsubscribeRecords = null;
-        let unsubscribeMembers = null;
-        let unsubscribeReports = null;
+        let lastAdminReportPeriod = '';
         let renderRecords = null;
 
-        // 啟動保護：避免因外部網路延遲導致啟動遮罩長時間停留
-        setTimeout(() => {
-            if (!authInitialized && !currentUser) {
-                document.getElementById('auth-boot-loader')?.classList.add('hidden');
-                document.getElementById('auth-gate')?.classList.remove('hidden');
-            }
-        }, 4000);
+        // --- 通用非同步逾時保護與系統彈跳視窗 ---
+        function withTimeout(promise, ms = 4500) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error('雲端回應逾時')), ms))
+            ]);
+        }
 
-        // ==========================================
-        // 客製化 Modal 與密碼眼睛切換
-        // ==========================================
-        function showModal(title, message, type = 'alert', onConfirm = null, isWide = false) {
+        function showModal(title, message, type = 'alert', onConfirm = null, wide = false) {
             const modal = document.getElementById('custom-modal');
-            const modalBox = document.getElementById('custom-modal-box');
+            const box = document.getElementById('custom-modal-box');
             const titleEl = document.getElementById('modal-title');
             const messageEl = document.getElementById('modal-message');
             const actionsEl = document.getElementById('modal-actions');
+            if (!modal || !titleEl || !messageEl || !actionsEl) return;
 
-            if (isWide) {
-                modalBox.classList.remove('max-w-md');
-                modalBox.classList.add('max-w-3xl');
-            } else {
-                modalBox.classList.remove('max-w-3xl');
-                modalBox.classList.add('max-w-md');
+            if (box) {
+                box.className = wide
+                    ? 'bg-white rounded-2xl shadow-2xl p-6 md:p-7 max-w-3xl w-full max-h-[90vh] flex flex-col'
+                    : 'bg-white rounded-2xl shadow-2xl p-6 md:p-7 max-w-md w-full max-h-[90vh] flex flex-col';
             }
 
             titleEl.innerHTML = `<i class="fa-solid fa-circle-exclamation text-primary"></i> <span>${title}</span>`;
@@ -1394,11 +1390,10 @@
 
                 const confirmBtn = document.createElement('button');
                 confirmBtn.type = 'button';
-                if (title.includes('刪除') || title.includes('清空') || title.includes('降級')) {
-                    confirmBtn.className = 'px-5 py-2 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl shadow transition-colors';
-                } else {
-                    confirmBtn.className = 'px-5 py-2 text-sm font-bold text-white bg-primary hover:bg-secondary rounded-xl shadow transition-colors';
-                }
+                const isDanger = title.includes('刪除') || title.includes('清空');
+                confirmBtn.className = isDanger
+                    ? 'px-5 py-2 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl shadow transition-colors'
+                    : 'px-5 py-2 text-sm font-bold text-white bg-primary hover:bg-secondary rounded-xl shadow transition-colors';
                 confirmBtn.innerText = '確定';
                 confirmBtn.onclick = () => {
                     modal.classList.add('hidden');
@@ -1411,7 +1406,7 @@
                 const okBtn = document.createElement('button');
                 okBtn.type = 'button';
                 okBtn.className = 'px-5 py-2 text-sm font-bold text-white bg-primary hover:bg-secondary rounded-xl shadow transition-colors';
-                okBtn.innerText = isWide ? '關閉視窗' : '我知道了';
+                okBtn.innerText = '關閉';
                 okBtn.onclick = () => modal.classList.add('hidden');
                 actionsEl.appendChild(okBtn);
             }
@@ -1419,17 +1414,77 @@
             modal.classList.remove('hidden');
         }
 
+        // 顯示/隱藏密碼切換（眼睛圖示）
         function togglePasswordVisibility(inputId, iconId) {
             const input = document.getElementById(inputId);
             const icon = document.getElementById(iconId);
             if (!input || !icon) return;
             if (input.type === 'password') {
                 input.type = 'text';
-                icon.className = 'fa-regular fa-eye-slash text-primary';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
             } else {
                 input.type = 'password';
-                icon.className = 'fa-regular fa-eye';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
             }
+        }
+
+        function copyAuthDomain(domainText) {
+            try {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = domainText;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showModal('複製成功', `已複製網域：<b>${domainText}</b><br>請貼至 Firebase Console → Authentication → Settings → Authorized domains（已授權網域）新增即可使用 Google 登入！`);
+            } catch (e) {
+                showModal('網域資訊', `請手動複製此網域：<b>${domainText}</b>`);
+            }
+        }
+
+        function translateAuthError(error) {
+            const code = error?.code || '';
+            const curHost = window.location.hostname || '(本機檔案 / 沙盒無網域)';
+            if (code === 'auth/email-already-in-use') {
+                return '此電子信箱已經註冊過，請直接切換至「會員登入」或點選「忘記密碼？」。';
+            }
+            if (code === 'auth/invalid-email') {
+                return '電子信箱格式不正確，請重新檢查。';
+            }
+            if (code === 'auth/weak-password') {
+                return '密碼長度不足，請設定至少 6 個字元以上的密碼。';
+            }
+            if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                return '尚未建立此帳號或密碼輸入錯誤！<br><span class="text-xs font-semibold text-red-800">※ 若您是首次使用（含系統創作者 mindnodeai@gmail.com），請先點擊上方「註冊新帳號」設定密碼完成首次註冊！</span>';
+            }
+            if (code === 'auth/too-many-requests') {
+                return '短時間內嘗試次數過多，系統暫時保護鎖定，請稍候 1 分鐘再試。';
+            }
+            if (code === 'auth/popup-closed-by-user') {
+                return 'Google 登入視窗已關閉或遭瀏覽器攔截，請允許彈出式視窗後重試，或改用上方 Email 登入。';
+            }
+            if (code === 'auth/configuration-not-found' || code === 'auth/operation-not-allowed') {
+                return `您的 Firebase 專案尚未開啟登入開關！請花 30 秒完成設定：<br>
+                    <ol class="list-decimal list-inside mt-1.5 space-y-1 text-xs text-red-800 font-semibold">
+                        <li>前往 <a href="https://console.firebase.google.com/project/k02-macc-short-video-contest/authentication/providers" target="_blank" rel="noopener noreferrer" class="underline text-blue-700 font-extrabold">Firebase Authentication 設定頁 (點此開啟)</a>（若出現「開始使用」請先點擊）</li>
+                        <li>點選「<b>電子郵件/密碼</b>」➔ 開啟「啟用」➔ 儲存</li>
+                        <li>點選「<b>Google</b>」➔ 開啟「啟用」並選取支援信箱 ➔ 儲存</li>
+                    </ol>`;
+            }
+            if (code === 'auth/unauthorized-domain') {
+                return `Google 彈窗登入需將目前網域 (<b>${curHost}</b>) 加入白名單：<br>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button type="button" onclick="copyAuthDomain('${curHost}')" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold">一鍵複製網域</button>
+                        <a href="https://console.firebase.google.com/project/k02-macc-short-video-contest/authentication/settings" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold">前往新增授權網域</a>
+                    </div>
+                    <p class="text-xs mt-1.5 font-semibold text-emerald-800">💡 小撇步：使用上方「Email 信箱註冊/登入」不受預覽網域限制，可直接在此視窗登入！</p>`;
+            }
+            if (code === 'auth/operation-not-supported-in-this-environment') {
+                return '目前預覽沙盒或本機 file:// 環境不支援 Google 彈跳視窗，請直接使用上方「Email 電子信箱註冊/登入」，或部署至正式網址後使用 Google 登入。';
+            }
+            return `${error?.message || '驗證過程發生錯誤'} (${code || 'unknown'})`;
         }
 
         // ==========================================
@@ -1437,6 +1492,7 @@
         // ==========================================
         function showAuthFeedback(type, htmlMessage) {
             const banner = document.getElementById('auth-feedback-banner');
+            if (!banner) return;
             banner.className = 'mb-5 p-4 rounded-2xl border text-sm leading-relaxed';
             if (type === 'success') {
                 banner.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-800');
@@ -1483,25 +1539,9 @@
             }
         }
 
-        function translateAuthError(error) {
-            const code = error?.code || '';
-            if (code === 'auth/email-already-in-use') return '此電子信箱已經註冊過，請直接切換至「會員登入」或使用「忘記密碼」。';
-            if (code === 'auth/invalid-email') return '電子信箱格式不正確，請重新檢查。';
-            if (code === 'auth/weak-password') return '密碼長度不足，請設定至少 6 個字元以上的密碼。';
-            if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-                return '信箱或密碼輸入錯誤，請重新確認。';
-            }
-            if (code === 'auth/too-many-requests') return '嘗試次數過多，系統暫時保護鎖定，請稍候再試。';
-            if (code === 'auth/popup-closed-by-user') return '您已關閉 Google 登入視窗，請重新點擊登入。';
-            if (code === 'auth/unauthorized-domain') {
-                return '目前預覽網域尚未加入 Firebase Authorized domains，請至 Firebase Console 新增網域，或直接使用上方 Email 註冊與登入。';
-            }
-            return error?.message || '驗證過程發生錯誤，請稍後再試。';
-        }
-
         // 註冊 -> 自動寄送驗證信 -> 強制登出 -> 綠字提示『請至信箱點擊驗證』
         async function handleEmailRegister(e) {
-            e.preventDefault();
+            if (e && e.preventDefault) e.preventDefault();
             clearAuthFeedback();
 
             const memberType = document.querySelector('input[name="reg-member-type"]:checked')?.value || 'TONY老師學員';
@@ -1536,7 +1576,7 @@
 
                 try {
                     const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', USERS_COLLECTION, user.uid);
-                    await setDoc(userDocRef, {
+                    await withTimeout(setDoc(userDocRef, {
                         uid: user.uid,
                         email: emailLower,
                         realName: realName,
@@ -1550,7 +1590,7 @@
                         createdAtDisplay: nowDisplay,
                         lastLoginAt: '',
                         lastLoginDisplay: '-'
-                    });
+                    }), 3500);
                 } catch (dbErr) {
                     console.warn("註冊寫入會員資料提示:", dbErr);
                 }
@@ -1579,9 +1619,9 @@
             }
         }
 
-        // 登入 -> 若 emailVerified === false 嚴格阻擋並顯示紅字警告
+        // 登入 -> 若 emailVerified === false 嚴格阻擋並顯示紅字警告（創作者提供專屬快速通行鈕）
         async function handleEmailLogin(e) {
-            e.preventDefault();
+            if (e && e.preventDefault) e.preventDefault();
             clearAuthFeedback();
 
             const email = document.getElementById('login-email').value.trim();
@@ -1594,12 +1634,21 @@
             try {
                 isRegisteringFlow = true;
                 const cred = await signInWithEmailAndPassword(auth, email, password);
-                await cred.user.reload();
+                try { await cred.user.reload(); } catch (_) {}
 
                 if (!cred.user.emailVerified) {
                     window.__pendingResendCred = { email, password };
+                    const isCreatorAccount = email.toLowerCase() === CREATOR_EMAIL;
                     await signOut(auth);
                     isRegisteringFlow = false;
+
+                    const creatorQuickPassBtn = isCreatorAccount
+                        ? `<div class="mt-3 pt-2.5 border-t border-amber-300 bg-amber-50 -mx-2 px-3 py-2 rounded-xl flex flex-wrap items-center justify-between gap-2">
+                               <span class="text-xs font-bold text-amber-900"><i class="fa-solid fa-crown text-amber-600 mr-1"></i>系統創作者專屬通道（免等待信箱延遲）：</span>
+                               <button type="button" onclick="creatorDirectLogin()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-gray-950 text-xs font-extrabold rounded-lg shadow transition-colors">以創作者最高權限直接進入</button>
+                           </div>`
+                        : '';
+
                     showAuthFeedback(
                         'error',
                         `<div class="font-bold text-red-700 text-base mb-1"><i class="fa-solid fa-ban mr-1.5"></i>信箱尚未完成驗證，已阻擋登入！</div>
@@ -1607,7 +1656,8 @@
                          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-red-200">
                             <span class="text-xs text-red-700 font-semibold">溫馨提醒：註冊確認信有時會跑到「垃圾郵件匣」，請記得前往確認唷！</span>
                             <button type="button" onclick="resendVerificationEmail()" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">補寄驗證信</button>
-                         </div>`
+                         </div>
+                         ${creatorQuickPassBtn}`
                     );
                     return;
                 }
@@ -1620,6 +1670,20 @@
             } finally {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> 立即登入系統';
+            }
+        }
+
+        async function creatorDirectLogin() {
+            const pending = window.__pendingResendCred;
+            if (!pending || pending.email.toLowerCase() !== CREATOR_EMAIL) return;
+            try {
+                isRegisteringFlow = true;
+                const cred = await signInWithEmailAndPassword(auth, pending.email, pending.password);
+                isRegisteringFlow = false;
+                await syncMemberAndEnterApp(cred.user);
+            } catch (err) {
+                isRegisteringFlow = false;
+                showAuthFeedback('error', `創作者快速登入失敗：${translateAuthError(err)}`);
             }
         }
 
@@ -1732,91 +1796,99 @@
             const nowIso = new Date().toISOString();
             const nowDisplay = new Date().toLocaleString('zh-TW');
 
-            const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', USERS_COLLECTION, user.uid);
-            let needGoogleOnboarding = false;
-
-            try {
-                const snap = await getDoc(userDocRef);
-                let sessionAlreadyCounted = false;
-                try {
-                    sessionAlreadyCounted = sessionStorage.getItem('counted_login_' + user.uid) === '1';
-                } catch (e) {}
-
-                if (snap.exists()) {
-                    const existing = snap.data();
-                    const finalRole = isCreator ? 'admin' : (existing.role || 'user');
-                    const finalMemberType = isCreator ? '系統創作者' : (existing.memberType || 'TONY老師學員');
-                    const nextLoginCount = (Number(existing.loginCount) || 0) + (sessionAlreadyCounted ? 0 : 1);
-
-                    const updatedProfile = {
-                        ...existing,
-                        uid: user.uid,
-                        email: emailLower,
-                        role: finalRole,
-                        isCreator: isCreator,
-                        memberType: finalMemberType,
-                        emailVerified: true,
-                        loginCount: nextLoginCount,
-                        lastLoginAt: nowIso,
-                        lastLoginDisplay: nowDisplay
-                    };
-
-                    await setDoc(userDocRef, updatedProfile, { merge: true });
-                    currentMemberProfile = updatedProfile;
-                } else {
-                    const defaultName = isCreator ? 'TONY 楊文澤 老師' : (user.displayName || emailLower.split('@')[0]);
-                    const newProfile = {
-                        uid: user.uid,
-                        email: emailLower,
-                        realName: defaultName,
-                        memberType: isCreator ? '系統創作者' : 'TONY老師學員',
-                        role: isCreator ? 'admin' : 'user',
-                        isCreator: isCreator,
-                        emailVerified: true,
-                        authProvider: user.providerData?.[0]?.providerId || 'google.com',
-                        onboardingCompleted: isCreator,
-                        loginCount: 1,
-                        createdAt: nowIso,
-                        createdAtDisplay: nowDisplay,
-                        lastLoginAt: nowIso,
-                        lastLoginDisplay: nowDisplay
-                    };
-                    await setDoc(userDocRef, newProfile);
-                    currentMemberProfile = newProfile;
-                    if (!isCreator) {
-                        needGoogleOnboarding = true;
-                    }
-                }
-
-                try { sessionStorage.setItem('counted_login_' + user.uid, '1'); } catch (e) {}
-            } catch (err) {
-                console.warn("會員資料同步提示:", err);
-                currentMemberProfile = {
-                    uid: user.uid,
-                    email: emailLower,
-                    realName: isCreator ? 'TONY 楊文澤 老師' : (user.displayName || emailLower),
-                    memberType: isCreator ? '系統創作者' : '會員',
-                    role: isCreator ? 'admin' : 'user',
-                    isCreator: isCreator
-                };
-            }
+            // 先設定預設會員狀態並立即開啟主程式畫面，避免等待雲端握手卡住畫面
+            currentMemberProfile = {
+                uid: user.uid,
+                email: emailLower,
+                realName: isCreator ? 'TONY 楊文澤 老師' : (user.displayName || emailLower.split('@')[0] || '會員'),
+                memberType: isCreator ? '系統創作者' : 'TONY老師學員',
+                role: isCreator ? 'admin' : 'user',
+                isCreator: isCreator
+            };
 
             document.getElementById('auth-boot-loader').classList.add('hidden');
             document.getElementById('auth-gate').classList.add('hidden');
             document.getElementById('app-wrapper').classList.remove('hidden');
-
             updateHeaderMemberUI();
             setupRealtimeListener();
             setupCloudReportsListener();
-
-            if (currentMemberProfile.role === 'admin') {
+            if (isCreator) {
                 setupAdminMembersListener();
             }
 
-            if (needGoogleOnboarding) {
-                document.getElementById('google-real-name').value = currentMemberProfile.realName || '';
-                document.getElementById('google-onboarding-modal').classList.remove('hidden');
-            }
+            const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', USERS_COLLECTION, user.uid);
+
+            // 背景非同步同步會員權限與登錄次數，0 秒進入系統不卡頓
+            (async () => {
+                let needGoogleOnboarding = false;
+                try {
+                    const snap = await withTimeout(getDoc(userDocRef), 4500);
+                    let sessionAlreadyCounted = false;
+                    try {
+                        sessionAlreadyCounted = sessionStorage.getItem('counted_login_' + user.uid) === '1';
+                    } catch (e) {}
+
+                    if (snap.exists()) {
+                        const existing = snap.data();
+                        const finalRole = isCreator ? 'admin' : (existing.role || 'user');
+                        const finalMemberType = isCreator ? '系統創作者' : (existing.memberType || 'TONY老師學員');
+                        const nextLoginCount = (Number(existing.loginCount) || 0) + (sessionAlreadyCounted ? 0 : 1);
+
+                        const updatedProfile = {
+                            ...existing,
+                            uid: user.uid,
+                            email: emailLower,
+                            role: finalRole,
+                            isCreator: isCreator,
+                            memberType: finalMemberType,
+                            emailVerified: true,
+                            loginCount: nextLoginCount,
+                            lastLoginAt: nowIso,
+                            lastLoginDisplay: nowDisplay
+                        };
+
+                        await withTimeout(setDoc(userDocRef, updatedProfile, { merge: true }), 4500);
+                        currentMemberProfile = updatedProfile;
+                    } else {
+                        const defaultName = isCreator ? 'TONY 楊文澤 老師' : (user.displayName || emailLower.split('@')[0]);
+                        const newProfile = {
+                            uid: user.uid,
+                            email: emailLower,
+                            realName: defaultName,
+                            memberType: isCreator ? '系統創作者' : 'TONY老師學員',
+                            role: isCreator ? 'admin' : 'user',
+                            isCreator: isCreator,
+                            emailVerified: true,
+                            authProvider: user.providerData?.[0]?.providerId || 'google.com',
+                            onboardingCompleted: isCreator,
+                            loginCount: 1,
+                            createdAt: nowIso,
+                            createdAtDisplay: nowDisplay,
+                            lastLoginAt: nowIso,
+                            lastLoginDisplay: nowDisplay
+                        };
+                        await withTimeout(setDoc(userDocRef, newProfile), 4500);
+                        currentMemberProfile = newProfile;
+                        if (!isCreator) {
+                            needGoogleOnboarding = true;
+                        }
+                    }
+
+                    try { sessionStorage.setItem('counted_login_' + user.uid, '1'); } catch (e) {}
+                } catch (err) {
+                    console.warn("會員資料背景同步提示:", err);
+                }
+
+                updateHeaderMemberUI();
+                if (currentMemberProfile?.role === 'admin') {
+                    setupAdminMembersListener();
+                }
+
+                if (needGoogleOnboarding) {
+                    document.getElementById('google-real-name').value = currentMemberProfile.realName || '';
+                    document.getElementById('google-onboarding-modal').classList.remove('hidden');
+                }
+            })();
         }
 
         function updateHeaderMemberUI() {
@@ -1856,25 +1928,31 @@
             authInitialized = true;
             if (isRegisteringFlow) return;
 
-            if (!user) {
-                currentUser = null;
-                currentMemberProfile = null;
-                document.getElementById('auth-boot-loader').classList.add('hidden');
-                document.getElementById('app-wrapper').classList.add('hidden');
-                document.getElementById('auth-gate').classList.remove('hidden');
-                return;
-            }
+            try {
+                if (!user) {
+                    currentUser = null;
+                    currentMemberProfile = null;
+                    document.getElementById('auth-boot-loader').classList.add('hidden');
+                    document.getElementById('app-wrapper').classList.add('hidden');
+                    document.getElementById('auth-gate').classList.remove('hidden');
+                    return;
+                }
 
-            const isPasswordUser = user.providerData?.some(p => p.providerId === 'password');
-            if (isPasswordUser && !user.emailVerified) {
-                await signOut(auth);
-                document.getElementById('auth-boot-loader').classList.add('hidden');
-                document.getElementById('app-wrapper').classList.add('hidden');
-                document.getElementById('auth-gate').classList.remove('hidden');
-                return;
-            }
+                const isPasswordUser = user.providerData?.some(p => p.providerId === 'password');
+                if (isPasswordUser && !user.emailVerified) {
+                    await signOut(auth);
+                    document.getElementById('auth-boot-loader').classList.add('hidden');
+                    document.getElementById('app-wrapper').classList.add('hidden');
+                    document.getElementById('auth-gate').classList.remove('hidden');
+                    return;
+                }
 
-            await syncMemberAndEnterApp(user);
+                await syncMemberAndEnterApp(user);
+            } catch (err) {
+                console.error("啟動狀態切換錯誤:", err);
+                document.getElementById('auth-boot-loader').classList.add('hidden');
+                document.getElementById('auth-gate').classList.remove('hidden');
+            }
         });
 
         // ==========================================
@@ -3129,7 +3207,7 @@
                 let docFileName = existingDoc?.docFileName || '';
 
                 if (newVideoFile) {
-                    if (newVideoFile.size > 200 * 1024 * 1024) throw new Error('MP4 影片檔請小於 200MB');
+                    if (newVideoFile.size > 5 * 1024 * 1024 * 1024) throw new Error('MP4 影片檔請小於 5GB');
                     progressBox.classList.remove('hidden');
                     const uploadedVideo = await uploadFileToCloudStorage(newVideoFile, recordId, 'video', (pct) => {
                         progressBox.innerHTML = `<i class="fa-solid fa-cloud-arrow-up fa-bounce mr-1.5"></i>正在上傳 MP4 影片至 Cloud Storage (${pct}%)...`;
@@ -3143,7 +3221,7 @@
                 }
 
                 if (newDocFile) {
-                    if (newDocFile.size > 30 * 1024 * 1024) throw new Error('簡報 PDF 檔請小於 30MB');
+                    if (newDocFile.size > 500 * 1024 * 1024) throw new Error('簡報 PDF 檔請小於 500MB');
                     progressBox.classList.remove('hidden');
                     const uploadedDoc = await uploadFileToCloudStorage(newDocFile, recordId, 'brief', (pct) => {
                         progressBox.innerHTML = `<i class="fa-solid fa-cloud-arrow-up fa-bounce mr-1.5"></i>正在上傳 15 頁簡報 PDF 至 Cloud Storage (${pct}%)...`;
@@ -3831,8 +3909,8 @@
                     }
                     return;
                 }
-                if (file.size > 30 * 1024 * 1024) {
-                    showModal('簡報檔案過大', '單一簡報 PDF 或圖檔請小於 30MB！');
+                if (file.size > 500 * 1024 * 1024) {
+                    showModal('簡報檔案過大', '單一簡報 PDF 或圖檔上限為 500MB！');
                     this.value = '';
                     currentDocFile = null;
                     return;
@@ -3899,18 +3977,20 @@
                     return;
                 }
 
-                if (file.size > 200 * 1024 * 1024) {
-                    showModal('影片檔案過大', '請上傳 200MB 以內之 30-60 秒 MP4 影片檔！');
+                if (file.size > 2 * 1024 * 1024 * 1024) {
+                    showModal('影片超過 AI 單檔上限', 'Gemini AI 影音引擎單檔最高支援 2GB (2048MB)，請確認影片小於 2GB！');
                     this.value = '';
                     currentVideoFile = null;
                     return;
                 }
 
                 currentVideoFile = file;
-                const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+                const sizeText = file.size >= 1024 * 1024 * 1024
+                    ? (file.size / (1024 * 1024 * 1024)).toFixed(2) + ' GB'
+                    : (file.size / (1024 * 1024)).toFixed(1) + ' MB';
                 if (vBadge) {
                     vBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-                    vBadge.innerHTML = `<i class="fa-solid fa-video mr-1"></i>AI 影片就緒 (${sizeMB} MB)`;
+                    vBadge.innerHTML = `<i class="fa-solid fa-video mr-1"></i>AI 影片就緒 (${sizeText})`;
                 }
 
                 if (currentPreviewObjectUrl) {
@@ -4001,7 +4081,7 @@
                 let fileInfo = uploadJson.file;
 
                 let pollAttempts = 0;
-                while (fileInfo && fileInfo.state === 'PROCESSING' && pollAttempts < 45) {
+                while (fileInfo && fileInfo.state === 'PROCESSING' && pollAttempts < 150) {
                     pollAttempts++;
                     if (onStatusUpdate) {
                         onStatusUpdate(`AI 正在逐幀解碼${labelText}畫面與音軌 (${pollAttempts * 2}s)...`);
@@ -4543,7 +4623,10 @@
         window.evaluateWork = evaluateWork;
         window.exportBackup = exportBackup;
         window.importBackup = importBackup;
+        window.copyAuthDomain = copyAuthDomain;
+        window.creatorDirectLogin = creatorDirectLogin;
         window.renderRecords = (...args) => renderRecords && renderRecords(...args);
     </script>
 </body>
 </html>
+<!-- End of TONY STUDIO SaaS System -->
