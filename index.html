@@ -461,32 +461,83 @@
                 <!-- 右側欄：評分核心功能區 -->
                 <div class="lg:col-span-8">
 
-                    <!-- API Key 設定面板 -->
-                    <div class="glass-panel rounded-2xl p-5 mb-6 border-l-4 border-primary flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <div>
-                            <h3 class="text-gray-900 font-bold flex items-center gap-2 flex-wrap">
-                                <i class="fa-solid fa-shield-halved text-primary"></i>
-                                <span>系統授權設定</span>
-                                <span class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">Model: gemini-4-hydrogen</span>
-                            </h3>
-                            <p class="text-xs text-gray-500 mt-1">請輸入 Gemini API Key 以啟用 AI 自動評分引擎</p>
-                        </div>
-                        <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-                            <div class="relative flex-grow sm:flex-grow-0 sm:w-64 w-full">
-                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <i class="fa-solid fa-key text-gray-400"></i>
-                                </div>
-                                <input type="password" id="api-key" placeholder="輸入您的 API Key"
-                                       class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-gray-50 placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary focus:border-primary sm:text-sm transition-colors">
+                    <!-- API Key、雙模型切換、思考層級與即時 Token/台幣費用監控面板 -->
+                    <div class="glass-panel rounded-2xl p-5 mb-6 border-l-4 border-primary space-y-4">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div>
+                                <h3 class="text-gray-900 font-bold flex items-center gap-2 flex-wrap">
+                                    <i class="fa-solid fa-shield-halved text-primary"></i>
+                                    <span>系統授權與 AI 引擎控管</span>
+                                    <span id="active-model-pill" class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">Model: gemini-3.8-flash</span>
+                                </h3>
+                                <p class="text-xs text-gray-500 mt-1">請輸入 Gemini API Key，並可依任務需求切換半價省錢模型或深度推理思考層級</p>
                             </div>
-                            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                                <div id="api-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-100 text-red-700 text-xs font-bold border border-red-200 transition-colors shadow-sm whitespace-nowrap">
-                                    <div id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></div>
-                                    <span id="api-status-text">未設定 API</span>
+                            <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                                <div class="relative flex-grow sm:flex-grow-0 sm:w-64 w-full">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="fa-solid fa-key text-gray-400"></i>
+                                    </div>
+                                    <input type="password" id="api-key" placeholder="輸入您的 API Key"
+                                           class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-gray-50 placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary focus:border-primary sm:text-sm transition-colors">
                                 </div>
-                                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" title="取得免費 API Key" class="text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 hover:bg-blue-50">
-                                    <i class="fa-solid fa-circle-info"></i>
-                                </a>
+                                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                                    <div id="api-status-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-100 text-red-700 text-xs font-bold border border-red-200 transition-colors shadow-sm whitespace-nowrap">
+                                        <div id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></div>
+                                        <span id="api-status-text">未設定 API</span>
+                                    </div>
+                                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" title="取得免費 API Key" class="text-gray-400 hover:text-blue-600 transition-colors flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 hover:bg-blue-50">
+                                        <i class="fa-solid fa-circle-info"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 雙模型切換選單 + 思考層級智慧分級選單 (同步儲存於 localStorage) -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-gray-100">
+                            <div>
+                                <label for="gemini-model-select" class="block text-xs font-bold text-gray-700 mb-1 flex items-center justify-between">
+                                    <span><i class="fa-solid fa-microchip text-primary mr-1"></i>AI 模型選擇</span>
+                                    <span id="model-rate-badge" class="text-[11px] font-semibold text-emerald-700">輸入 $0.75 / 輸出+思考 $3.75 (1M)</span>
+                                </label>
+                                <select id="gemini-model-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm font-semibold bg-white text-gray-800 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all">
+                                    <option value="gemini-3.8-flash">gemini-3.8-flash（省錢首選｜2026/12/31 前半價）</option>
+                                    <option value="gemini-4-hydrogen">gemini-4-hydrogen（深度推理｜複雜分析專用）</option>
+                                </select>
+                                <p class="text-[11px] text-amber-700 mt-1 leading-snug">
+                                    <i class="fa-solid fa-tag mr-1"></i>3.8-flash 享 2026/12/31 前半價優惠；2027/01/01 起調整為與 4-hydrogen 同價（輸入 $1.50 / 輸出與思考 $7.50 per 1M）。
+                                </p>
+                            </div>
+
+                            <div>
+                                <label for="thinking-level-select" class="block text-xs font-bold text-gray-700 mb-1 flex items-center justify-between">
+                                    <span><i class="fa-solid fa-brain text-purple-600 mr-1"></i>思考層級 (thinkingLevel)</span>
+                                    <span id="thinking-compat-hint" class="text-[11px] font-semibold text-gray-500">僅 4-hydrogen 套用</span>
+                                </label>
+                                <select id="thinking-level-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm font-semibold bg-white text-gray-800 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all">
+                                    <option value="AUTO" selected>自動分級 (推薦省錢)</option>
+                                    <option value="LOW">LOW (極速最省)</option>
+                                    <option value="MEDIUM">MEDIUM (均衡)</option>
+                                    <option value="HIGH">HIGH (深度推理)</option>
+                                </select>
+                                <p class="text-[11px] text-gray-500 mt-1 leading-snug">
+                                    自動分級：輕量對話/萃取 <code class="text-purple-700 font-bold">LOW</code> ｜ 一般評分/報告 <code class="text-purple-700 font-bold">MEDIUM</code> ｜ 跨表深度稽核 <code class="text-purple-700 font-bold">HIGH</code>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- 精簡即時 Token 與台幣費用監控條 -->
+                        <div id="token-cost-monitor-bar" class="bg-slate-900 text-slate-100 rounded-xl px-3.5 py-2.5 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-inner">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <span class="inline-flex items-center gap-1 font-bold text-emerald-400 whitespace-nowrap">
+                                    <i class="fa-solid fa-coins"></i> 即時費用監控 <span class="text-[10px] text-slate-400 font-normal">(1 USD = 32.5 TWD)</span>
+                                </span>
+                                <span id="token-last-call-info" class="text-slate-300">本次：尚無呼叫紀錄</span>
+                            </div>
+                            <div class="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 border-slate-700/80 pt-1.5 sm:pt-0">
+                                <span id="token-session-total-info" class="font-bold text-amber-300">累計 (0次)：輸入 0 / 思考 0 / 輸出 0 ｜ NT$ 0.0000</span>
+                                <button type="button" onclick="resetTokenMonitor()" title="歸零本階段累計統計" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-[11px] transition-colors whitespace-nowrap">
+                                    歸零
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -960,17 +1011,33 @@
 
             <!-- AI 分析報告 (設定起訖時間 + Word 匯出) -->
             <div class="glass-panel rounded-2xl p-6 md:p-8 border-t-4 border-purple-600">
-                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b pb-5 mb-6">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b pb-5 mb-4">
                     <div>
                         <h3 class="text-xl font-bold text-purple-950 flex items-center gap-2">
                             <i class="fa-solid fa-wand-magic-sparkles text-purple-600"></i> AI 區間營運與競賽評分分析報告
                         </h3>
                         <p class="text-xs text-gray-500 mt-1">設定起訖時間，自動統整區間會員成長、活躍度與競賽作品得分結構，並支援匯出成 Word 檔 (.doc)</p>
                     </div>
-                    <div class="flex items-center gap-2 w-full lg:w-auto">
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                         <span class="text-xs font-bold text-gray-600 whitespace-nowrap"><i class="fa-solid fa-key text-purple-600"></i> API Key:</span>
-                        <input type="password" id="admin-api-key-mirror" placeholder="與前台同步之 Gemini API Key" class="flex-grow lg:w-56 px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 outline-none bg-gray-50">
+                        <input type="password" id="admin-api-key-mirror" placeholder="與前台同步之 Gemini API Key" class="flex-grow lg:w-48 px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-purple-500 outline-none bg-gray-50">
+                        <select id="admin-model-select" class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white text-gray-800 focus:ring-2 focus:ring-purple-500 outline-none">
+                            <option value="gemini-3.8-flash">gemini-3.8-flash (半價首選)</option>
+                            <option value="gemini-4-hydrogen">gemini-4-hydrogen (深度推理)</option>
+                        </select>
+                        <select id="admin-thinking-select" class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white text-gray-800 focus:ring-2 focus:ring-purple-500 outline-none">
+                            <option value="AUTO" selected>思考：自動分級</option>
+                            <option value="LOW">思考：LOW</option>
+                            <option value="MEDIUM">思考：MEDIUM</option>
+                            <option value="HIGH">思考：HIGH</option>
+                        </select>
                     </div>
+                </div>
+
+                <!-- 後台同步即時 Token 與台幣費用監控條 -->
+                <div class="bg-slate-900 text-slate-100 rounded-xl px-3.5 py-2 mb-5 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span id="admin-token-last-info" class="text-slate-300"><i class="fa-solid fa-coins text-emerald-400 mr-1"></i>本次：尚無呼叫紀錄</span>
+                    <span id="admin-token-session-info" class="font-bold text-amber-300">本階段累計 (0次)：輸入 0 / 思考 0 / 輸出 0 ｜ NT$ 0.0000</span>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-purple-50/60 p-4 rounded-2xl border border-purple-100 mb-6">
@@ -1012,7 +1079,7 @@
 
                 <div id="admin-ai-loading" class="hidden py-10 flex flex-col items-center justify-center">
                     <i class="fa-solid fa-spinner fa-spin text-3xl text-purple-600 mb-3"></i>
-                    <p class="text-sm font-bold text-purple-800 animate-pulse">Gemini 4 Hydrogen 正在為您撰寫指定區間之分析報告並同步至雲端...</p>
+                    <p id="admin-ai-loading-text" class="text-sm font-bold text-purple-800 animate-pulse">AI 引擎正在為您撰寫指定區間之分析報告並同步至雲端...</p>
                 </div>
 
                 <div id="admin-ai-report-box" class="hidden bg-white border border-purple-100 rounded-2xl p-6 shadow-sm">
@@ -2370,8 +2437,18 @@
 
             const promptText = `分析區間：${startStr} 至 ${endStr}\n全平台累積總會員數：${allMembersList.length} 人，全平台累積總評分筆數：${cloudRecords.length} 筆。\n\n【區間活躍/註冊會員 (${periodMembers.length} 人)】：\n${memberSummaryText}\n\n【區間競賽評分紀錄 (${periodRecords.length} 筆)】：\n${recordSummaryText}`;
 
+            const adminLoadingText = document.getElementById('admin-ai-loading-text');
+            if (adminLoadingText) {
+                const previewCfg = resolveGenerationSettings('complex', 32768);
+                adminLoadingText.innerText = `正在以 ${previewCfg.modelName}（${previewCfg.appliedThinkingLabel}）進行跨表分析，請稍候...`;
+            }
+
             try {
-                const generated = await fetchGeminiAPI(apiKey, [{ text: promptText }], systemInstruction);
+                // 跨表深度分析（會員表 + 競賽評分表）：自動分級對應 HIGH，拉高 maxOutputTokens 至 32768 防截斷
+                const generated = await fetchGeminiAPI(apiKey, [{ text: promptText }], systemInstruction, {
+                    taskCategory: 'complex',
+                    maxOutputTokens: 32768
+                });
                 loadingEl.classList.add('hidden');
 
                 if (generated) {
@@ -2397,7 +2474,9 @@
             } catch (err) {
                 loadingEl.classList.add('hidden');
                 reportBox.classList.remove('hidden');
-                outputEl.innerHTML = `<div class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>分析報告生成失敗：${err.message}</div>`;
+                outputEl.innerHTML = err?.isDiagnostic
+                    ? renderApiDiagnosticHtml(err)
+                    : `<div class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>分析報告生成失敗：${err.message}</div>`;
             }
         }
 
@@ -3569,19 +3648,21 @@
                             ${parsed.totalScore}
                             ${parsed.penalty > 0 ? '<span class="block text-[10px] text-amber-600 font-bold">-3秒數</span>' : ''}
                         </td>
-                        <td class="px-4 py-3.5 border-r border-slate-100 text-xs text-slate-700 min-w-[250px] max-w-[340px] leading-relaxed">${commentText}</td>
-                        <td class="px-3 py-3.5 whitespace-nowrap text-center">
+                        <td class="px-4 py-3.5 border-r border-slate-100 text-xs text-slate-700 min-w-[240px] max-w-md leading-relaxed">
+                            <div>${escapeHtmlSafe(commentText)}</div>
+                        </td>
+                        <td class="px-3 py-3.5 text-center whitespace-nowrap">
                             <div class="inline-flex items-center gap-1.5">
-                                <button type="button" onclick="viewRecord('${record.id}')" class="text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1">
+                                <button type="button" onclick="viewRecord('${record.id}')" title="檢視詳情" class="text-white bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm">
                                     <i class="fa-solid fa-eye"></i> 檢視
                                 </button>
-                                <button type="button" onclick="openEditRecordModal('${record.id}')" class="text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1">
+                                <button type="button" onclick="openEditRecordModal('${record.id}')" title="線上修改分數與評語" class="text-white bg-amber-500 hover:bg-amber-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm">
                                     <i class="fa-solid fa-pen-to-square"></i> 修改
                                 </button>
-                                <button type="button" onclick="exportToWord('${record.id}')" class="text-white bg-blue-500 hover:bg-blue-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-sm">
+                                <button type="button" onclick="exportToWord('${record.id}')" title="匯出單筆 Word 評分表" class="text-white bg-blue-500 hover:bg-blue-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm">
                                     <i class="fa-solid fa-file-word"></i> Word
                                 </button>
-                                <button type="button" onclick="deleteRecord('${record.id}')" title="刪除此筆紀錄" class="text-white bg-red-500 hover:bg-red-600 px-2.5 py-1.5 rounded-lg text-xs transition-colors inline-flex items-center justify-center shadow-sm">
+                                <button type="button" onclick="deleteRecord('${record.id}')" title="刪除此筆紀錄" class="text-white bg-red-500 hover:bg-red-600 px-2.5 py-1.5 rounded-lg text-xs transition-colors shadow-sm">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -3592,52 +3673,56 @@
             tbody.innerHTML = html;
         };
 
+        // --- 雲端備份、匯入與 CSV / Word 報表匯出輔助函式 ---
         function exportBackup() {
             const records = getRecords();
             if (records.length === 0) {
-                showModal('提示', '目前沒有任何紀錄可供備份！');
+                showModal('提示', '目前沒有任何雲端評分紀錄可供備份！');
                 return;
             }
-            const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+            const dataStr = JSON.stringify(records, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `AI評分系統備份_${new Date().toISOString().slice(0,10)}.json`;
+            link.download = `2050永續短影音評分雲端備份_${new Date().toISOString().slice(0, 10)}.json`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
         }
 
-        function importBackup() {
+        function importBackup(event) {
             const fileInput = document.getElementById('import-file');
-            const file = fileInput.files[0];
+            const file = fileInput?.files?.[0];
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = async function(e) {
+            reader.onload = function(e) {
                 try {
                     const importedData = JSON.parse(e.target.result);
-                    if (!Array.isArray(importedData)) throw new Error('備份格式錯誤');
+                    if (!Array.isArray(importedData)) throw new Error('備份檔案格式不正確');
 
-                    showModal('確認匯入備份', `偵測到 ${importedData.length} 筆評分紀錄，確定要合併匯入至雲端資料庫嗎？`, 'confirm', async () => {
+                    showModal('確認匯入雲端', `偵測到 ${importedData.length} 筆備份紀錄，確定要合併同步寫入雲端資料庫嗎？`, 'confirm', async () => {
                         try {
-                            if (!currentUser) throw new Error('請先登入系統');
+                            if (!currentUser) throw new Error('請先登入系統後再執行匯入');
                             for (const r of importedData) {
-                                const docId = r.id ? r.id.toString() : (Date.now().toString() + Math.floor(Math.random()*1000));
-                                r.id = docId;
-                                r.projectStage = '單階段評選';
-                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, docId), r);
+                                const docId = r.id ? String(r.id) : (Date.now().toString() + Math.floor(Math.random() * 1000));
+                                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, docId), {
+                                    ...r,
+                                    id: docId,
+                                    updatedAtISO: new Date().toISOString()
+                                }, { merge: true });
                             }
-                            showModal('匯入成功', '備份紀錄已成功同步至雲端！');
+                            showModal('匯入成功', `已成功將 ${importedData.length} 筆評分紀錄同步至雲端資料庫！`);
                         } catch (innerErr) {
-                            showModal('匯入錯誤', innerErr.message);
+                            showModal('匯入錯誤', '寫入雲端時發生錯誤：' + innerErr.message);
                         } finally {
                             fileInput.value = '';
                         }
                     });
                 } catch (err) {
-                    showModal('匯入失敗', '無法解析此 JSON 備份檔案。');
+                    showModal('匯入失敗', '無法解析備份檔，請確認檔案為本系統匯出之 JSON 備份檔。');
                     fileInput.value = '';
                 }
             };
@@ -3652,27 +3737,26 @@
             }
 
             let csvContent = '\ufeff';
-            csvContent += '時間,作品編號,參賽組別,學校,作品/團隊名稱,主題(20),行銷(20),創意(15),剪輯(20),AI(25),總分,評語回饋,評審姓名\n';
+            csvContent += '時間,作品編號,參賽組別,學校名稱,作品/團隊名稱,主題(20),行銷(20),創意(15),剪輯(20),AI(25),總分,評語回饋\n';
 
-            [...records].reverse().forEach(r => {
+            records.forEach(r => {
                 const parsed = parseEvaluationDetails(r.rawText || '');
-                const [i1, i2, i3, i4, i5] = parsed.items.map(item => item.score !== null ? item.score : 'N/A');
-                const comment = (parsed.comment || '').replace(/\n/g, ' ').replace(/"/g, '""').trim();
+                const [s1, s2, s3, s4, s5] = parsed.items.map(i => i.score !== null ? i.score : '');
+                const commentClean = (parsed.comment || '').replace(/\r?\n/g, ' ').replace(/"/g, '""').trim();
 
                 const row = [
-                    `"${r.timestamp}"`,
-                    `"${r.projectId || '-'}"`,
-                    `"${r.projectGroup || '-'}"`,
-                    `"${r.projectSchool || '-'}"`,
-                    `"${(r.teamName || '').replace(/"/g, '""')}"`,
-                    `"${i1}"`,
-                    `"${i2}"`,
-                    `"${i3}"`,
-                    `"${i4}"`,
-                    `"${i5}"`,
+                    `"${(r.timestamp || '').replace(/"/g, '""')}"`,
+                    `"${(r.projectId || '-').replace(/"/g, '""')}"`,
+                    `"${(r.projectGroup || '-').replace(/"/g, '""')}"`,
+                    `"${(r.projectSchool || '-').replace(/"/g, '""')}"`,
+                    `"${(r.teamName || '-').replace(/"/g, '""')}"`,
+                    `"${s1}"`,
+                    `"${s2}"`,
+                    `"${s3}"`,
+                    `"${s4}"`,
+                    `"${s5}"`,
                     `"${parsed.totalScore}"`,
-                    `"${comment}"`,
-                    `"${(r.evaluatorName || 'TONY老師').replace(/"/g, '""')}"`
+                    `"${commentClean}"`
                 ];
                 csvContent += row.join(',') + '\n';
             });
@@ -3681,7 +3765,7 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `2050永續生活短影音競賽評分總表_${new Date().toISOString().slice(0,10)}.csv`;
+            link.download = `2050永續生活短影音競賽評分總表_${new Date().toISOString().slice(0, 10)}.csv`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -3689,62 +3773,52 @@
         }
 
         function exportToWord(recordId) {
-            const record = getRecords().find(r => r.id === recordId);
+            const record = cloudRecords.find(r => r.id === recordId);
             if (!record) return;
 
             const parsed = parseEvaluationDetails(record.rawText || '');
-            const tableRows = parsed.items.map(item => `
+            const rowsHtml = parsed.items.map(item => `
                 <tr>
-                    <td style="border:1px solid #cbd5e1;padding:8px 12px;font-weight:bold;font-size:11.5pt;white-space:nowrap;">${item.col}</td>
-                    <td style="border:1px solid #cbd5e1;padding:8px 12px;font-size:11.5pt;">${item.label}</td>
-                    <td style="border:1px solid #cbd5e1;padding:8px 12px;text-align:right;font-weight:bold;color:#047857;font-size:12pt;">${item.score !== null ? item.score : '-'} / ${item.weight}</td>
+                    <td>${item.col}</td>
+                    <td>${item.label}</td>
+                    <td style="text-align:center;font-weight:bold;color:#047857;">${item.score !== null ? item.score : '-'} / ${item.weight}</td>
                 </tr>
             `).join('');
-
-            const comment = parsed.comment ? parsed.comment.replace(/\n/g, '<br>') : '未解析出評語';
-            const penaltyText = parsed.penalty > 0 ? ` <span style="font-size:11pt;color:#b45309;">（五項小計 ${parsed.subSum} 分，秒數不符微扣 ${parsed.penalty} 分）</span>` : '';
 
             const content = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
                 <head>
                     <meta charset='utf-8'>
-                    <title>AI 評分表 - ${record.projectId}</title>
+                    <title>AI 評分表 - ${record.projectId || record.teamName}</title>
                     <style>
-                        body { font-family: '微軟正黑體', 'Microsoft JhengHei', sans-serif; line-height: 1.6; color: #333; padding: 20px; }
+                        body { font-family: '微軟正黑體', 'Microsoft JhengHei', sans-serif; line-height: 1.7; color: #1f2937; padding: 20px; }
                         h1 { color: #047857; border-bottom: 2px solid #10b981; padding-bottom: 10px; text-align: center; font-size: 18pt; }
-                        .meta-box { background-color: #f9fafb; border: 1px solid #e5e7eb; padding: 14px; margin-bottom: 18px; }
-                        .meta-box p { margin: 4px 0; font-size: 11.5pt; }
-                        .section-title { color: #111827; font-size: 14pt; margin-top: 20px; margin-bottom: 10px; border-left: 5px solid #10b981; padding-left: 10px; font-weight: bold; }
-                        .score-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-                        .total-score { color: #059669; font-size: 22pt; font-weight: bold; margin: 8px 0 18px 12px; }
-                        .comment-box { font-size: 12pt; padding: 12px 15px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #10b981; }
+                        .meta-box { background-color: #f9fafb; border: 1px solid #e5e7eb; padding: 14px; margin-bottom: 18px; font-size: 11pt; }
+                        table { width: 100%; border-collapse: collapse; margin: 12px 0 20px 0; }
+                        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; font-size: 11pt; text-align: left; }
+                        th { background-color: #ecfdf5; color: #065f46; font-weight: bold; }
+                        .total-box { font-size: 20pt; font-weight: bold; color: #047857; margin: 10px 0 18px 0; }
+                        .comment-box { background-color: #f8fafc; border-left: 4px solid #10b981; padding: 12px 15px; font-size: 11.5pt; }
                     </style>
                 </head>
                 <body>
                     <h1>全國大專校院暨高中職「2050 永續生活願景」短影音行銷競賽 - 評分表</h1>
                     <div class="meta-box">
-                        <p><strong>評選制度：</strong> 單階段評選（純整數計分）</p>
-                        <p><strong>作品編號：</strong> ${record.projectId || '-'}</p>
-                        <p><strong>參賽組別：</strong> ${record.projectGroup || '-'}</p>
-                        <p><strong>學校名稱：</strong> ${record.projectSchool || '-'}</p>
-                        <p><strong>作品 / 團隊名稱：</strong> ${record.teamName}</p>
-                        <p><strong>評審：</strong> ${record.evaluatorName || 'TONY 楊文澤 老師'} (AI 多模態輔助評分)</p>
+                        <p><strong>評審制度：</strong>單階段評選 ｜ <strong>作品編號：</strong>${record.projectId || '-'} ｜ <strong>參賽組別：</strong>${record.projectGroup || '-'}</p>
+                        <p><strong>學校名稱：</strong>${record.projectSchool || '-'} ｜ <strong>作品 / 團隊名稱：</strong>${record.teamName || '-'}</p>
+                        <p><strong>評分時間：</strong>${record.timestamp || '-'} ｜ <strong>評審：</strong>${record.evaluatorName || 'TONY 楊文澤 老師 (AI 輔助評選)'}</p>
                     </div>
-                    <div class="section-title">一、五大指標分項評分</div>
-                    <table class="score-table">
+                    <h3>一、五大指標分項評分（純整數）</h3>
+                    <table>
                         <thead>
-                            <tr style="background-color:#f8fafc;">
-                                <th style="border:1px solid #cbd5e1;padding:8px 12px;text-align:left;width:95px;">指標欄位</th>
-                                <th style="border:1px solid #cbd5e1;padding:8px 12px;text-align:left;">評分項目內容</th>
-                                <th style="border:1px solid #cbd5e1;padding:8px 12px;text-align:right;width:110px;">單項得分</th>
-                            </tr>
+                            <tr><th>簡稱</th><th>評分指標項目</th><th style="text-align:center;">得分 / 配分</th></tr>
                         </thead>
-                        <tbody>${tableRows}</tbody>
+                        <tbody>${rowsHtml}</tbody>
                     </table>
-                    <div class="section-title">二、總分</div>
-                    <div class="total-score">${parsed.totalScore} 分${penaltyText}</div>
-                    <div class="section-title">三、評語回饋（100-150字）</div>
-                    <div class="comment-box"><p>${comment}</p></div>
+                    <h3>二、作品總分</h3>
+                    <div class="total-box">${parsed.totalScore} / 100 分 ${parsed.penalty > 0 ? `<span style="font-size:11pt;color:#b45309;">(含秒數不符規範微扣 ${parsed.penalty} 分)</span>` : ''}</div>
+                    <h3>三、評語回饋（100-150字）</h3>
+                    <div class="comment-box">${(parsed.comment || '未解析出評語').replace(/\n/g, '<br>')}</div>
                 </body>
                 </html>
             `;
@@ -3762,8 +3836,8 @@
 
         function exportReportToWord() {
             const reportOutput = document.getElementById('ai-report-output');
-            if (!reportOutput || reportOutput.innerHTML.trim() === '') {
-                showModal('提示', '請先點擊「產生 AI 名次與統計表」後再匯出 Word 檔！');
+            if (!reportOutput || !reportOutput.innerHTML.trim() || reportOutput.innerText.includes('請點擊上方')) {
+                showModal('提示', '請先產生或從下拉選單載入 AI 排行榜報表後再匯出 Word！');
                 return;
             }
 
@@ -3774,18 +3848,16 @@
                     <title>2050 永續生活願景短影音競賽 - AI 總結與排行榜</title>
                     <style>
                         body { font-family: '微軟正黑體', 'Microsoft JhengHei', sans-serif; line-height: 1.6; color: #333; padding: 20px; }
-                        h1 { color: #6b21a8; border-bottom: 2px solid #9333ea; padding-bottom: 10px; text-align: center; font-size: 20pt; }
-                        h2, h3 { color: #111827; font-size: 15pt; margin-top: 20px; border-left: 5px solid #9333ea; padding-left: 10px; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 15px; }
-                        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; font-size: 10.5pt; }
+                        h1 { color: #6b21a8; border-bottom: 2px solid #9333ea; padding-bottom: 10px; text-align: center; font-size: 19pt; }
+                        h2, h3 { color: #111827; font-size: 14pt; margin-top: 18px; border-left: 5px solid #9333ea; padding-left: 10px; }
+                        table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+                        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; font-size: 10.5pt; }
                         th { background-color: #f3f4f6; font-weight: bold; color: #111827; }
-                        .meta-info { text-align: right; color: #6b7280; font-size: 10pt; margin-bottom: 20px; }
                     </style>
                 </head>
                 <body>
                     <h1>全國大專校院暨高中職「2050 永續生活願景」短影音行銷競賽</h1>
-                    <p style="text-align: center; font-size: 14pt; font-weight: bold; color: #4b5563;">單階段評選總結與最終得獎建議排行榜</p>
-                    <div class="meta-info">評審：TONY 楊文澤 老師 (AI 輔助評分) ｜ 匯出時間：${new Date().toLocaleString('zh-TW')}</div>
+                    <p style="text-align:center;font-weight:bold;color:#4b5563;">單階段評選總結與最終排行榜 ｜ 匯出時間：${new Date().toLocaleString('zh-TW')}</p>
                     <hr>
                     <div>${reportOutput.innerHTML}</div>
                 </body>
@@ -3796,33 +3868,33 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `AI競賽總結與排行榜_${new Date().toISOString().slice(0,10)}.doc`;
+            link.download = `2050永續短影音競賽排行榜_${new Date().toISOString().slice(0, 10)}.doc`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
         }
 
-        // --- YouTube / MP4 影片秒數自動偵測 ---
+        // --- YouTube 備註網址秒數輔助偵測 ---
         function extractVideoID(url) {
             const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/;
-            const match = url.match(regExp);
+            const match = String(url || '').match(regExp);
             return (match && match[2].length === 11) ? match[2] : null;
         }
 
         function validateDuration(duration) {
             const statusText = document.getElementById('duration-status');
+            if (!statusText) return;
             if (duration >= 30 && duration <= 60) {
-                statusText.innerHTML = `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> 偵測成功：${duration} 秒（符合 30-60 秒競賽規定，不扣分）</span>`;
+                statusText.innerHTML = `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> 偵測成功：${duration} 秒（符合 30-60 秒競賽規定）</span>`;
             } else {
-                statusText.innerHTML = `<span class="text-amber-600 font-bold"><i class="fa-solid fa-triangle-exclamation"></i> 偵測結果：${duration} 秒（不符 30-60 秒規範：將自動於總分微扣 3 分並於評語提醒）</span>`;
+                statusText.innerHTML = `<span class="text-amber-600 font-bold"><i class="fa-solid fa-triangle-exclamation"></i> 偵測秒數：${duration} 秒（不符 30-60 秒規範，評分時將不給 0 分並自動於總分微扣 3 分）</span>`;
             }
         }
 
         function detectYouTubeDuration(videoId) {
             return new Promise((resolve, reject) => {
-                const ytReady = window.__ytApiReady || (window.YT && typeof window.YT.Player === 'function');
-                if (!ytReady) {
+                if (!window.__ytApiReady || typeof YT === 'undefined' || !YT.Player) {
                     reject('YouTube API 尚未就緒');
                     return;
                 }
@@ -3838,42 +3910,341 @@
                     videoId: videoId,
                     playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1 },
                     events: {
-                        onReady: function(event) { event.target.playVideo(); },
-                        onStateChange: function(event) {
-                            const duration = event.target.getDuration();
-                            if (duration > 0 && !settled) {
+                        onReady: function(ev) { ev.target.playVideo(); },
+                        onStateChange: function(ev) {
+                            const d = ev.target.getDuration();
+                            if (d > 0 && !settled) {
                                 settled = true;
-                                event.target.stopVideo();
-                                event.target.destroy();
-                                resolve(Math.round(duration));
-                            } else if (event.data === YT.PlayerState.ENDED && !settled) {
-                                settled = true;
-                                reject('無法讀取秒數');
+                                ev.target.stopVideo();
+                                ev.target.destroy();
+                                resolve(Math.round(d));
                             }
                         },
-                        onError: function() {
+                        onError: function(ev) {
                             if (!settled) {
                                 settled = true;
-                                player.destroy();
-                                reject('影片設為私人或權限受限');
+                                try { ev.target.destroy(); } catch (_) {}
+                                reject('權限限制或無法讀取');
                             }
                         }
                     }
                 });
+
                 setTimeout(() => {
                     if (!settled) {
                         settled = true;
-                        try { player.destroy(); } catch (e) {}
+                        try { player.destroy(); } catch (_) {}
                         reject('偵測逾時');
                     }
                 }, 6000);
             });
         }
 
+        // --- 雙模型與思考層級控管、即時 Token / 台幣計費引擎 ---
+        const STORAGE_KEY_MODEL = 'tony_gemini_model_2026';
+        const STORAGE_KEY_THINKING = 'tony_gemini_thinking_level_2026';
+        const USD_TO_TWD = 32.5;
+
+        const MODEL_PRICING_CONFIG = {
+            'gemini-3.8-flash': {
+                inputPer1M: 0.75,
+                outputAndThoughtPer1M: 3.75,
+                rateNote: '輸入 $0.75 / 輸出+思考 $3.75 (1M｜年底前半價)'
+            },
+            'gemini-4-hydrogen': {
+                inputPer1M: 1.50,
+                outputAndThoughtPer1M: 7.50,
+                rateNote: '輸入 $1.50 / 輸出+思考 $7.50 (1M｜標準費率)'
+            }
+        };
+
+        // 智慧分級規則與防斷尾 maxOutputTokens 配置
+        const TASK_CATEGORY_PROFILES = {
+            light: { autoThinkingLevel: 'LOW', defaultMaxOutputTokens: 8192, label: '輕量對話/萃取' },
+            standard: { autoThinkingLevel: 'MEDIUM', defaultMaxOutputTokens: 16384, label: '一般評分/報告' },
+            complex: { autoThinkingLevel: 'HIGH', defaultMaxOutputTokens: 32768, label: '深度跨表稽核/長報告' }
+        };
+
+        const VALID_MODELS = ['gemini-3.8-flash', 'gemini-4-hydrogen'];
+        const VALID_THINKING_OPTIONS = ['AUTO', 'LOW', 'MEDIUM', 'HIGH'];
+        const ALLOWED_API_THINKING_LEVELS = ['LOW', 'MEDIUM', 'HIGH']; // 嚴禁 MINIMAL 與舊版 thinkingBudget
+
+        let selectedModelState = 'gemini-3.8-flash';
+        let selectedThinkingState = 'AUTO';
+
+        const tokenSessionStats = {
+            calls: 0,
+            promptTokens: 0,
+            thoughtsTokens: 0,
+            candidatesTokens: 0,
+            totalUsd: 0,
+            totalTwd: 0,
+            lastRecord: null
+        };
+
+        function getSelectedModel() {
+            const el = document.getElementById('gemini-model-select');
+            const val = el ? el.value : selectedModelState;
+            return VALID_MODELS.includes(val) ? val : 'gemini-3.8-flash';
+        }
+
+        function getSelectedThinkingOption() {
+            const el = document.getElementById('thinking-level-select');
+            const val = el ? el.value : selectedThinkingState;
+            return VALID_THINKING_OPTIONS.includes(val) ? val : 'AUTO';
+        }
+
+        function syncModelAndThinkingUI(modelVal, thinkingVal) {
+            selectedModelState = VALID_MODELS.includes(modelVal) ? modelVal : 'gemini-3.8-flash';
+            selectedThinkingState = VALID_THINKING_OPTIONS.includes(thinkingVal) ? thinkingVal : 'AUTO';
+
+            try {
+                localStorage.setItem(STORAGE_KEY_MODEL, selectedModelState);
+                localStorage.setItem(STORAGE_KEY_THINKING, selectedThinkingState);
+            } catch (_) {}
+
+            const mainModelEl = document.getElementById('gemini-model-select');
+            const adminModelEl = document.getElementById('admin-model-select');
+            const mainThinkEl = document.getElementById('thinking-level-select');
+            const adminThinkEl = document.getElementById('admin-thinking-select');
+
+            if (mainModelEl && mainModelEl.value !== selectedModelState) mainModelEl.value = selectedModelState;
+            if (adminModelEl && adminModelEl.value !== selectedModelState) adminModelEl.value = selectedModelState;
+            if (mainThinkEl && mainThinkEl.value !== selectedThinkingState) mainThinkEl.value = selectedThinkingState;
+            if (adminThinkEl && adminThinkEl.value !== selectedThinkingState) adminThinkEl.value = selectedThinkingState;
+
+            const pill = document.getElementById('active-model-pill');
+            if (pill) {
+                pill.innerText = `Model: ${selectedModelState}`;
+                pill.className = selectedModelState === 'gemini-3.8-flash'
+                    ? 'text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold'
+                    : 'text-xs bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-md font-semibold';
+            }
+
+            const rateBadge = document.getElementById('model-rate-badge');
+            if (rateBadge) {
+                rateBadge.innerText = MODEL_PRICING_CONFIG[selectedModelState].rateNote;
+            }
+
+            const compatHint = document.getElementById('thinking-compat-hint');
+            if (compatHint) {
+                if (selectedModelState === 'gemini-4-hydrogen') {
+                    compatHint.className = 'text-[11px] font-bold text-purple-700';
+                    compatHint.innerText = selectedThinkingState === 'AUTO'
+                        ? '已啟用 4-hydrogen 智慧省錢分級'
+                        : `已鎖定 thinkingLevel: ${selectedThinkingState}`;
+                } else {
+                    compatHint.className = 'text-[11px] font-semibold text-gray-400';
+                    compatHint.innerText = '3.8-flash 自動略過 thinkingConfig 防衝突';
+                }
+            }
+        }
+
+        function resolveGenerationSettings(taskCategory = 'standard', overrideMaxTokens = null) {
+            const modelName = getSelectedModel();
+            const thinkingOption = getSelectedThinkingOption();
+            const profile = TASK_CATEGORY_PROFILES[taskCategory] || TASK_CATEGORY_PROFILES.standard;
+            const maxOutputTokens = overrideMaxTokens || profile.defaultMaxOutputTokens;
+
+            const generationConfig = {
+                maxOutputTokens: maxOutputTokens
+            };
+
+            let resolvedLevel = null;
+            let appliedThinkingLabel = '無 thinkingConfig (3.8-flash 相容模式)';
+
+            // 嚴格相容性規則：僅在 gemini-4-hydrogen 時加入 thinkingConfig.thinkingLevel，絕不使用 thinkingBudget 或 MINIMAL
+            if (modelName === 'gemini-4-hydrogen') {
+                const candidateLevel = thinkingOption === 'AUTO' ? profile.autoThinkingLevel : thinkingOption;
+                resolvedLevel = ALLOWED_API_THINKING_LEVELS.includes(candidateLevel) ? candidateLevel : 'MEDIUM';
+                generationConfig.thinkingConfig = {
+                    thinkingLevel: resolvedLevel
+                };
+                appliedThinkingLabel = thinkingOption === 'AUTO'
+                    ? `AUTO→${resolvedLevel}`
+                    : resolvedLevel;
+            }
+
+            return {
+                modelName,
+                thinkingOption,
+                resolvedLevel,
+                appliedThinkingLabel,
+                maxOutputTokens,
+                generationConfig
+            };
+        }
+
+        function recordUsageAndCalculateCost(usageMetadata, modelName, appliedThinkingLabel) {
+            const rawUsage = usageMetadata || {};
+            const promptTokens = Number(rawUsage.promptTokenCount) || 0;
+            const thoughtsTokens = Number(rawUsage.thoughtsTokenCount) || 0;
+            const candidatesTokens = Number(rawUsage.candidatesTokenCount) || 0;
+            const totalTokens = Number(rawUsage.totalTokenCount) || (promptTokens + thoughtsTokens + candidatesTokens);
+
+            const pricing = MODEL_PRICING_CONFIG[modelName] || MODEL_PRICING_CONFIG['gemini-4-hydrogen'];
+            const inputUsd = (promptTokens / 1_000_000) * pricing.inputPer1M;
+            const outputAndThoughtUsd = ((thoughtsTokens + candidatesTokens) / 1_000_000) * pricing.outputAndThoughtPer1M;
+            const callUsd = inputUsd + outputAndThoughtUsd;
+            const callTwd = callUsd * USD_TO_TWD;
+
+            const record = {
+                modelName,
+                appliedThinkingLabel,
+                promptTokens,
+                thoughtsTokens,
+                candidatesTokens,
+                totalTokens,
+                callUsd,
+                callTwd,
+                rawUsage: {
+                    promptTokenCount: promptTokens,
+                    thoughtsTokenCount: thoughtsTokens,
+                    candidatesTokenCount: candidatesTokens,
+                    totalTokenCount: totalTokens
+                }
+            };
+
+            tokenSessionStats.calls += 1;
+            tokenSessionStats.promptTokens += promptTokens;
+            tokenSessionStats.thoughtsTokens += thoughtsTokens;
+            tokenSessionStats.candidatesTokens += candidatesTokens;
+            tokenSessionStats.totalUsd += callUsd;
+            tokenSessionStats.totalTwd += callTwd;
+            tokenSessionStats.lastRecord = record;
+
+            renderTokenMonitorBar();
+            return record;
+        }
+
+        function renderTokenMonitorBar() {
+            const lastEl = document.getElementById('token-last-call-info');
+            const totalEl = document.getElementById('token-session-total-info');
+            const adminLastEl = document.getElementById('admin-token-last-info');
+            const adminTotalEl = document.getElementById('admin-token-session-info');
+
+            const fmtNum = (n) => Number(n || 0).toLocaleString('en-US');
+
+            let lastHtml = '本次：尚無呼叫紀錄';
+            if (tokenSessionStats.lastRecord) {
+                const r = tokenSessionStats.lastRecord;
+                const shortModel = r.modelName.replace('gemini-', '');
+                lastHtml = `本次 [${shortModel}${r.modelName === 'gemini-4-hydrogen' ? '｜' + r.appliedThinkingLabel : ''}]：輸入 <b>${fmtNum(r.promptTokens)}</b> / 思考 <b class="text-purple-300">${fmtNum(r.thoughtsTokens)}</b> / 輸出 <b>${fmtNum(r.candidatesTokens)}</b> ｜ <b class="text-emerald-300">NT$ ${r.callTwd.toFixed(4)}</b>`;
+            }
+
+            const totalHtml = `累計 (${tokenSessionStats.calls}次)：輸入 ${fmtNum(tokenSessionStats.promptTokens)} / 思考 ${fmtNum(tokenSessionStats.thoughtsTokens)} / 輸出 ${fmtNum(tokenSessionStats.candidatesTokens)} ｜ NT$ ${tokenSessionStats.totalTwd.toFixed(4)}`;
+
+            if (lastEl) lastEl.innerHTML = lastHtml;
+            if (totalEl) totalEl.innerHTML = totalHtml;
+            if (adminLastEl) adminLastEl.innerHTML = `<i class="fa-solid fa-coins text-emerald-400 mr-1"></i>${lastHtml}`;
+            if (adminTotalEl) adminTotalEl.innerHTML = `本階段${totalHtml}`;
+        }
+
+        function resetTokenMonitor() {
+            tokenSessionStats.calls = 0;
+            tokenSessionStats.promptTokens = 0;
+            tokenSessionStats.thoughtsTokens = 0;
+            tokenSessionStats.candidatesTokens = 0;
+            tokenSessionStats.totalUsd = 0;
+            tokenSessionStats.totalTwd = 0;
+            tokenSessionStats.lastRecord = null;
+            renderTokenMonitorBar();
+        }
+
+        function escapeHtmlSafe(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function createDiagnosticError({ finishReason, parseError, usageRecord, rawText, modelName, appliedThinkingLabel, maxOutputTokens }) {
+            const err = new Error(parseError || `API 輸出異常 (finishReason: ${finishReason})`);
+            err.isDiagnostic = true;
+            err.diagnostic = {
+                finishReason: finishReason || 'UNKNOWN',
+                parseError: parseError || '無',
+                usageRecord,
+                rawText: rawText || '',
+                modelName,
+                appliedThinkingLabel,
+                maxOutputTokens
+            };
+            return err;
+        }
+
+        function renderApiDiagnosticHtml(error) {
+            const d = error?.diagnostic || {};
+            const u = d.usageRecord?.rawUsage || { promptTokenCount: 0, thoughtsTokenCount: 0, candidatesTokenCount: 0, totalTokenCount: 0 };
+            const costTwd = d.usageRecord ? d.usageRecord.callTwd.toFixed(4) : '0.0000';
+            const isMaxTokens = d.finishReason === 'MAX_TOKENS';
+
+            return `
+                <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-5 space-y-3 text-sm text-gray-800" style="white-space: normal;">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 pb-2.5">
+                        <div class="font-extrabold text-red-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-stethoscope text-red-600"></i>
+                            <span>AI 回傳透明診斷面板（已停止自動重試，避免重複燒錢）</span>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isMaxTokens ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300'}">
+                            finishReason: ${escapeHtmlSafe(d.finishReason)}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-white p-3.5 rounded-xl border border-red-100">
+                        <div><strong>呼叫模型：</strong><code class="text-purple-700 font-bold">${escapeHtmlSafe(d.modelName || '-')}</code></div>
+                        <div><strong>思考層級 / 上限：</strong><code>${escapeHtmlSafe(d.appliedThinkingLabel || '-')}</code> / maxOutputTokens: <code>${escapeHtmlSafe(d.maxOutputTokens || '-')}</code></div>
+                        <div class="sm:col-span-2 text-red-700"><strong>parse_error：</strong>${escapeHtmlSafe(d.parseError)}</div>
+                    </div>
+
+                    <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5 text-xs space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-emerald-400">
+                            <span>usageMetadata 明細</span>
+                            <span>本次預估花費：NT$ ${costTwd}</span>
+                        </div>
+                        <pre class="text-[11px] text-slate-200 overflow-x-auto m-0 font-mono">${escapeHtmlSafe(JSON.stringify(u, null, 2))}</pre>
+                    </div>
+
+                    ${d.rawText ? `
+                        <details class="bg-white rounded-xl border border-gray-200 p-3 text-xs">
+                            <summary class="cursor-pointer font-bold text-gray-700">檢視模型原始未過濾思考後輸出片段 (${d.rawText.length} 字)</summary>
+                            <pre class="mt-2 whitespace-pre-wrap text-gray-600 max-h-56 overflow-y-auto font-mono text-[11px]">${escapeHtmlSafe(d.rawText)}</pre>
+                        </details>
+                    ` : ''}
+                </div>
+            `;
+        }
+
         // --- 表單事件監聽初始化 ---
         window.addEventListener('DOMContentLoaded', () => {
             const mainKeyInput = document.getElementById('api-key');
             const adminKeyInput = document.getElementById('admin-api-key-mirror');
+
+            // 初始化雙模型與思考層級 (讀取 localStorage)
+            let savedModel = 'gemini-3.8-flash';
+            let savedThinking = 'AUTO';
+            try {
+                const m = localStorage.getItem(STORAGE_KEY_MODEL);
+                const t = localStorage.getItem(STORAGE_KEY_THINKING);
+                if (VALID_MODELS.includes(m)) savedModel = m;
+                if (VALID_THINKING_OPTIONS.includes(t)) savedThinking = t;
+            } catch (_) {}
+            syncModelAndThinkingUI(savedModel, savedThinking);
+            renderTokenMonitorBar();
+
+            document.getElementById('gemini-model-select')?.addEventListener('change', function() {
+                syncModelAndThinkingUI(this.value, getSelectedThinkingOption());
+            });
+            document.getElementById('admin-model-select')?.addEventListener('change', function() {
+                syncModelAndThinkingUI(this.value, getSelectedThinkingOption());
+            });
+            document.getElementById('thinking-level-select')?.addEventListener('change', function() {
+                syncModelAndThinkingUI(getSelectedModel(), this.value);
+            });
+            document.getElementById('admin-thinking-select')?.addEventListener('change', function() {
+                syncModelAndThinkingUI(getSelectedModel(), this.value);
+            });
 
             try {
                 const savedKey = sessionStorage.getItem('gemini_api_key');
@@ -4124,112 +4495,151 @@
                 .replace(/\n/g, '<br>');
 
             if (html.includes('|')) {
-                const rows = html.split('<br>');
+                const lines = html.split('<br>');
+                const rebuilt = [];
                 let inTable = false;
-                let isHeaderRow = false;
-                let tableHtml = '';
-                const outputRows = [];
+                let headerRendered = false;
 
-                for (let i = 0; i < rows.length; i++) {
-                    const rawRow = rows[i];
-                    const row = rawRow.trim();
+                for (let i = 0; i < lines.length; i++) {
+                    const row = lines[i].trim();
                     if (row.startsWith('|') && row.endsWith('|')) {
+                        if (/^\|[\s\-:|]+\|$/.test(row)) continue;
                         if (!inTable) {
                             inTable = true;
-                            isHeaderRow = true;
-                            tableHtml = '<div class="overflow-x-auto my-3"><table>';
+                            headerRendered = false;
+                            rebuilt.push('<div class="overflow-x-auto my-3"><table>');
                         }
-                        if (/^\|[\s\-:|]+\|$/.test(row)) {
-                            continue;
+                        const cells = row.slice(1, -1).split('|').map(c => c.trim());
+                        if (!headerRendered) {
+                            rebuilt.push('<thead><tr>' + cells.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>');
+                            headerRendered = true;
+                        } else {
+                            rebuilt.push('<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>');
                         }
-                        const cells = row.slice(1, -1).split('|');
-                        tableHtml += '<tr>';
-                        cells.forEach(c => {
-                            if (isHeaderRow) {
-                                tableHtml += `<th>${c.trim()}</th>`;
-                            } else {
-                                tableHtml += `<td>${c.trim()}</td>`;
-                            }
-                        });
-                        tableHtml += '</tr>';
-                        isHeaderRow = false;
                     } else {
                         if (inTable) {
+                            rebuilt.push('</tbody></table></div>');
                             inTable = false;
-                            tableHtml += '</table></div>';
-                            outputRows.push(tableHtml);
-                            tableHtml = '';
                         }
-                        outputRows.push(rawRow);
+                        rebuilt.push(lines[i]);
                     }
                 }
                 if (inTable) {
-                    tableHtml += '</table></div>';
-                    outputRows.push(tableHtml);
+                    rebuilt.push('</tbody></table></div>');
                 }
-                html = outputRows.join('<br>')
-                    .replace(/<br><div class="overflow-x-auto my-3">/g, '<div class="overflow-x-auto my-3">')
+                html = rebuilt.join('<br>')
+                    .replace(/<br><div class="overflow-x-auto/g, '<div class="overflow-x-auto')
                     .replace(/<\/div><br>/g, '</div>');
             }
             return html;
         }
 
-        // --- Gemini 4 Hydrogen API 核心呼叫引擎 ---
-        async function fetchGeminiAPI(apiKey, promptParts, systemInstruction) {
-            const modelName = 'gemini-4-hydrogen';
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        // --- Gemini API 單次透明呼叫引擎 (支援雙模型動態切換、thinkingLevel 智慧分級、防斷尾與零重試診斷) ---
+        async function fetchGeminiAPI(apiKey, promptParts, systemInstruction, options = {}) {
+            const {
+                taskCategory = 'standard',
+                maxOutputTokens = null,
+                expectJson = false,
+                validatorFn = null
+            } = options;
+
+            const settings = resolveGenerationSettings(taskCategory, maxOutputTokens);
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
             const payload = {
                 contents: [{ role: 'user', parts: promptParts }],
-                systemInstruction: { parts: [{ text: systemInstruction }] }
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: settings.generationConfig
             };
 
-            let retries = 0;
-            const maxRetries = 3;
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
 
-            while (retries < maxRetries) {
+            if (!response.ok) {
+                let errMsg = `HTTP error! status: ${response.status}`;
                 try {
-                    const response = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
+                    const errorData = await response.json();
+                    if (errorData?.error?.message) {
+                        errMsg = errorData.error.message;
+                    }
+                } catch (_) {}
+                throw new Error(`[${settings.modelName}] ${errMsg}`);
+            }
+
+            const data = await response.json();
+            const usageRecord = recordUsageAndCalculateCost(data?.usageMetadata, settings.modelName, settings.appliedThinkingLabel);
+
+            const candidate = data?.candidates?.[0] || null;
+            const finishReason = candidate?.finishReason || (data?.promptFeedback?.blockReason ? `BLOCKED_${data.promptFeedback.blockReason}` : 'UNKNOWN');
+            const parts = candidate?.content?.parts || [];
+
+            // 嚴格過濾掉 part.thought === true 的思考區塊，只拼接真正的輸出文字
+            const cleanText = parts
+                .filter(p => p && p.thought !== true && typeof p.text === 'string')
+                .map(p => p.text)
+                .join('')
+                .trim();
+
+            // 若發生 MAX_TOKENS 截斷，立即停止重試並回報透明診斷資訊
+            if (finishReason === 'MAX_TOKENS') {
+                throw createDiagnosticError({
+                    finishReason,
+                    parseError: `輸出達 maxOutputTokens (${settings.maxOutputTokens}) 上限遭截斷，未執行背景重試以節省費用`,
+                    usageRecord,
+                    rawText: cleanText,
+                    modelName: settings.modelName,
+                    appliedThinkingLabel: settings.appliedThinkingLabel,
+                    maxOutputTokens: settings.maxOutputTokens
+                });
+            }
+
+            if (!cleanText) {
+                throw createDiagnosticError({
+                    finishReason,
+                    parseError: '過濾思考區塊後無有效輸出文字 (Empty Output)',
+                    usageRecord,
+                    rawText: '',
+                    modelName: settings.modelName,
+                    appliedThinkingLabel: settings.appliedThinkingLabel,
+                    maxOutputTokens: settings.maxOutputTokens
+                });
+            }
+
+            if (expectJson) {
+                try {
+                    JSON.parse(cleanText);
+                } catch (jsonErr) {
+                    throw createDiagnosticError({
+                        finishReason,
+                        parseError: `JSON 格式解析失敗：${jsonErr.message}`,
+                        usageRecord,
+                        rawText: cleanText,
+                        modelName: settings.modelName,
+                        appliedThinkingLabel: settings.appliedThinkingLabel,
+                        maxOutputTokens: settings.maxOutputTokens
                     });
-
-                    if (!response.ok) {
-                        let errMsg = `HTTP error! status: ${response.status}`;
-                        try {
-                            const errorData = await response.json();
-                            if (errorData?.error?.message) {
-                                errMsg = errorData.error.message;
-                            }
-                        } catch (_) {}
-                        throw new Error(errMsg);
-                    }
-
-                    const data = await response.json();
-                    const parts = data?.candidates?.[0]?.content?.parts || [];
-                    const cleanText = parts
-                        .filter(p => !p.thought && typeof p.text === 'string')
-                        .map(p => p.text)
-                        .join('\n')
-                        .trim();
-
-                    if (cleanText) return cleanText;
-
-                    const fallbackText = parts
-                        .filter(p => typeof p.text === 'string')
-                        .map(p => p.text)
-                        .join('\n')
-                        .trim();
-                    return fallbackText || null;
-                } catch (error) {
-                    retries++;
-                    if (retries >= maxRetries || (error.message && /API key|not found|INVALID_ARGUMENT|PERMISSION_DENIED/i.test(error.message))) {
-                        throw error;
-                    }
-                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, retries - 1) * 1000));
                 }
             }
-            return null;
+
+            if (typeof validatorFn === 'function') {
+                const validationError = validatorFn(cleanText);
+                if (validationError) {
+                    throw createDiagnosticError({
+                        finishReason,
+                        parseError: validationError,
+                        usageRecord,
+                        rawText: cleanText,
+                        modelName: settings.modelName,
+                        appliedThinkingLabel: settings.appliedThinkingLabel,
+                        maxOutputTokens: settings.maxOutputTokens
+                    });
+                }
+            }
+
+            return cleanText;
         }
 
         // --- 單階段 AI 客觀多模態評分 (看 MP4 影片 + 讀 15頁簡報 PDF) ---
@@ -4370,7 +4780,8 @@
                 }
 
                 if (loadingStepText) {
-                    loadingStepText.innerText = 'TONY 顧問 AI 引擎正在綜合影片畫面與簡報進行五大指標評分...';
+                    const previewCfg = resolveGenerationSettings('standard', 16384);
+                    loadingStepText.innerText = `正在以 ${previewCfg.modelName}（${previewCfg.appliedThinkingLabel}）綜合影片畫面與簡報進行五大指標評分...`;
                 }
 
                 let promptText = `請觀看隨附的參賽影片與簡報資料，依核定標準進行純整數客觀評分：\n- 參賽組別: ${projectGroup}\n- 學校名稱: ${projectSchool}\n- 作品編號: ${projectId}\n- 作品/團隊名稱: ${teamName}\n- 影片實際長度: ${length} 秒 ${isOutOfDuration ? '(不符 30-60 秒規定，請於評語溫和提醒)' : '(符合 30-60 秒規定)'}\n- MP4 影片狀態: ${currentVideoFile ? '已附上完整 MP4 影片檔，請務必逐秒檢視視覺剪輯、AI生成技巧與整體完成度' : '未附 MP4 影片檔'}`;
@@ -4384,7 +4795,21 @@
 
                 requestParts.push({ text: promptText });
 
-                const generatedText = await fetchGeminiAPI(apiKey, requestParts, systemInstruction);
+                // 一般結構化評分萃取任務：自動分級對應 MEDIUM，拉高 maxOutputTokens 至 16384，並做格式驗證不重試
+                const generatedText = await fetchGeminiAPI(apiKey, requestParts, systemInstruction, {
+                    taskCategory: 'standard',
+                    maxOutputTokens: 16384,
+                    validatorFn: (text) => {
+                        const check = parseEvaluationDetails(text);
+                        if (!check.hasAllSubScores) {
+                            return '結構化分項得分解析失敗：未能完整解析出五大指標純整數分數';
+                        }
+                        if (!check.comment) {
+                            return '評語欄位解析失敗：未能解析出「3. 評語回饋」段落';
+                        }
+                        return null;
+                    }
+                });
                 loadingIndicator.classList.add('hidden');
 
                 if (generatedText) {
@@ -4488,7 +4913,9 @@
             } catch (error) {
                 loadingIndicator.classList.add('hidden');
                 outputArea.classList.remove('hidden');
-                outputArea.innerHTML = `<div class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>AI 評分執行失敗：${error.message}</div>`;
+                outputArea.innerHTML = error?.isDiagnostic
+                    ? renderApiDiagnosticHtml(error)
+                    : `<div class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>AI 評分執行失敗：${error.message}</div>`;
             }
         }
 
@@ -4545,7 +4972,12 @@
 (請條列式給予約 150-200 字的綜合觀察，分析該組別平均表現、五大指標強弱分布，以及學生在「生成式 AI 影片生成技巧與完成度」上的整體表現。)`;
 
             try {
-                const generatedText = await fetchGeminiAPI(apiKey, [{ text: `請針對以下評分紀錄進行排名與統計：\n\n${dataContext}` }], systemInstruction);
+                // 一般排行榜報告生成：自動分級對應 MEDIUM，長表格輸出拉高 maxOutputTokens 至 32768 防截斷
+                const generatedText = await fetchGeminiAPI(apiKey, [{ text: `請針對以下評分紀錄進行排名與統計：\n\n${dataContext}` }], systemInstruction, {
+                    taskCategory: 'standard',
+                    maxOutputTokens: 32768,
+                    validatorFn: (text) => (!text.includes('|') ? '排行榜表格解析失敗：回傳內容缺少 Markdown 表格結構' : null)
+                });
                 loading.classList.add('hidden');
 
                 if (generatedText) {
@@ -4566,7 +4998,9 @@
             } catch (error) {
                 loading.classList.add('hidden');
                 outputArea.classList.remove('hidden');
-                outputArea.innerHTML = `<div class="text-red-600 font-bold">排行榜產生失敗：${error.message}</div>`;
+                outputArea.innerHTML = error?.isDiagnostic
+                    ? renderApiDiagnosticHtml(error)
+                    : `<div class="text-red-600 font-bold">排行榜產生失敗：${error.message}</div>`;
             }
         }
 
@@ -4625,6 +5059,7 @@
         window.importBackup = importBackup;
         window.copyAuthDomain = copyAuthDomain;
         window.creatorDirectLogin = creatorDirectLogin;
+        window.resetTokenMonitor = resetTokenMonitor;
         window.renderRecords = (...args) => renderRecords && renderRecords(...args);
     </script>
 </body>
